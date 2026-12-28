@@ -1,16 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  Calendar,
   Compass,
-  ExternalLink,
-  MapPin,
+  Dices,
+  Languages,
   Mountain,
   RotateCcw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
   enrichedSpots,
   getEnrichedHighlightSpots,
   getEnrichedSpotById,
+  holidays2027,
   resolveSpotImage,
 } from '@/data/enrichedSpots';
 import { heroSlides } from './data/spots/heroSlides';
@@ -23,21 +26,64 @@ import {
   matchSpots,
   type MatcherFilters,
 } from '@/lib/matcher';
+import {
+  TIME_SLOT_LABELS,
+  getCurrentTimeSlot,
+  sortSpotsForRightNow,
+} from '@/lib/sidequest/contextSort';
+import { rollSidequest } from '@/lib/sidequest/rollSidequest';
+import { fetchSpotWeather, type SpotWeather } from '@/lib/weather/openMeteo';
 import { HeroSection } from '@/components/hero/HeroSection';
 import { HighlightsSection } from '@/components/highlights/HighlightsSection';
+import { SpotDetailDrawer } from '@/components/drawer/SpotDetailDrawer';
+import { PocketBisayaModal } from '@/components/common/PocketBisayaModal';
 import type { EnrichedLaagSpot, SpotCategory } from '@/types/spot';
+
+const CEBU_CENTER = { lat: 10.3157, lng: 123.8854 };
+
+function getManilaDateIso(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
 
 export default function App() {
   const [filters, setFilters] = useState<MatcherFilters>(DEFAULT_FILTERS);
+  const [sortByNow, setSortByNow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bisayaOpen, setBisayaOpen] = useState(false);
   const [selectedSpot, setSelectedSpot] = useState<EnrichedLaagSpot | null>(null);
+  const [cebuWeather, setCebuWeather] = useState<SpotWeather | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchSpotWeather(CEBU_CENTER.lat, CEBU_CENTER.lng, false).then((data) => {
+      if (active) setCebuWeather(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const highlightSpots = useMemo(() => getEnrichedHighlightSpots(), []);
   const categoryRows = useMemo(() => buildHeroCategoryRows(enrichedSpots), []);
-  const matchedSpots = useMemo(
-    () => matchSpots(enrichedSpots, filters),
-    [filters]
-  );
+
+  const currentSlot = useMemo(() => getCurrentTimeSlot(), []);
+
+  const nextHoliday = useMemo(() => {
+    const today = getManilaDateIso();
+    return holidays2027.find((h) => h.date >= today) ?? null;
+  }, []);
+
+  const matchedSpots = useMemo(() => {
+    const base = matchSpots(enrichedSpots, filters);
+    return sortByNow
+      ? sortSpotsForRightNow(base, cebuWeather?.rainChancePct)
+      : base;
+  }, [filters, sortByNow, cebuWeather?.rainChancePct]);
 
   const hasActiveFilters =
     filters.zone !== 'all' ||
@@ -70,6 +116,16 @@ export default function App() {
     if (found) setSelectedSpot(found);
   };
 
+  const handleRollSidequest = () => {
+    const pool = matchedSpots.length > 0 ? matchedSpots : enrichedSpots;
+    const pick = rollSidequest({
+      spots: pool,
+      excludeId: selectedSpot?.id,
+      rainChancePct: cebuWeather?.rainChancePct,
+    });
+    if (pick) setSelectedSpot(pick);
+  };
+
   return (
     <div className="min-h-screen bg-[var(--bg-frame)] p-3 sm:p-5 lg:p-6">
       <main className="mx-auto max-w-[1400px] space-y-5 sm:space-y-6">
@@ -92,33 +148,73 @@ export default function App() {
           onSelectSpot={setSelectedSpot}
         />
 
-        {/* Lightweight directory preview — upgraded to full Photo/Field-Guide cards + Drawer next */}
+        {/* Directory Section */}
         <section
           id="directory"
-          aria-label="Cebu directory preview"
+          aria-label="Cebu directory"
           className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10"
         >
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+          <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                 Directory · Option A Local Matcher
+                {cebuWeather ? ` · Metro ${cebuWeather.temperatureC}°C, ${cebuWeather.rainChancePct}% rain` : ''}
               </p>
               <h2 className="mt-1 font-serif text-3xl text-[var(--ink-primary)] sm:text-4xl">
-                {matchedSpots.length} spot{matchedSpots.length === 1 ? '' : 's'}{' '}
-                matched
+                {matchedSpots.length} spot{matchedSpots.length === 1 ? '' : 's'} matched
               </h2>
+              {nextHoliday && (
+                <p className="mt-2 inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--accent-primary)]">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Next PH holiday: {nextHoliday.name} ({nextHoliday.date})
+                </p>
+              )}
             </div>
 
-            {hasActiveFilters && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setFilters(DEFAULT_FILTERS)}
+                onClick={() => setSortByNow((prev) => !prev)}
+                aria-pressed={sortByNow}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition cursor-pointer ${
+                  sortByNow
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                    : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Best right now ({TIME_SLOT_LABELS[currentSlot]})
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRollSidequest}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
+              >
+                <Dices className="h-3.5 w-3.5" />
+                Roll a sidequest
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBisayaOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset filters
+                <Languages className="h-3.5 w-3.5" />
+                Pocket Bisaya
               </button>
-            )}
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => setFilters(DEFAULT_FILTERS)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-medium text-[var(--ink-muted)] transition hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
 
           {matchedSpots.length === 0 ? (
@@ -135,7 +231,16 @@ export default function App() {
                   <article
                     key={spot.id}
                     onClick={() => setSelectedSpot(spot)}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition hover:border-[var(--accent-primary)] cursor-pointer"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedSpot(spot);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Open details for ${spot.name}`}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition hover:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 cursor-pointer"
                   >
                     {resolved ? (
                       <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--bg-frame)]">
@@ -150,8 +255,7 @@ export default function App() {
                       <div className="flex aspect-[16/10] w-full items-end justify-between bg-gradient-to-br from-[#e7efec] to-[#d6e4df] p-4">
                         <Compass className="h-6 w-6 text-[var(--accent-primary)]" />
                         <span className="font-mono text-[10px] tracking-[0.08em] text-[var(--ink-muted)] uppercase">
-                          {spot.coords.lat.toFixed(3)}°N ·{' '}
-                          {spot.coords.lng.toFixed(3)}°E
+                          {spot.coords.lat.toFixed(3)}°N · {spot.coords.lng.toFixed(3)}°E
                         </span>
                       </div>
                     )}
@@ -192,14 +296,14 @@ export default function App() {
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 px-2 pb-2 font-mono text-[11px] text-[var(--ink-muted)]">
-          <span>Cebu Sidequest · Field Guide Preview</span>
+          <span>Cebu Sidequest · Field Guide</span>
           <span>
-            Data: Wikimedia Commons · Open-Meteo (CC BY 4.0) · OpenStreetMap (ODbL)
+            Data: Wikimedia Commons · Open-Meteo (CC BY 4.0) · OpenStreetMap (ODbL) · Nager.Date
           </span>
         </footer>
       </main>
 
-      {/* Simple navigation drawer */}
+      {/* Slide-over navigation menu */}
       {menuOpen && (
         <div
           className="fixed inset-0 z-40 flex justify-end bg-black/35 backdrop-blur-xs"
@@ -223,7 +327,7 @@ export default function App() {
                   <X className="h-4.5 w-4.5" />
                 </button>
               </div>
-              <nav className="mt-8 space-y-2 text-sm font-medium text-[var(--ink-primary)]">
+              <nav className="mt-8 space-y-1.5 text-sm font-medium text-[var(--ink-primary)]">
                 <a
                   href="#highlights"
                   onClick={() => setMenuOpen(false)}
@@ -238,73 +342,47 @@ export default function App() {
                 >
                   All 50 Cebu Spots
                 </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleRollSidequest();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
+                >
+                  <Dices className="h-4 w-4 text-[var(--accent-primary)]" />
+                  Roll a sidequest
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setBisayaOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
+                >
+                  <Languages className="h-4 w-4 text-[var(--accent-primary)]" />
+                  Pocket Bisaya & Terms
+                </button>
               </nav>
             </div>
             <p className="font-mono text-[10px] leading-relaxed text-[var(--ink-muted)]">
-              Next modules: live weather + suncalc drawer, MapLibre + route lines,
-              Poster export, Passport stamps, and Option B AI proxy.
+              Phase 2 next: MapLibre + OpenFreeMap map, Photon origin search, /api/route
+              proxy, saved Laag List, and Quick Compare.
             </p>
           </div>
         </div>
       )}
 
-      {/* Minimal quick preview modal — replaced by full SpotDetailDrawer next */}
-      {selectedSpot && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
-          onClick={() => setSelectedSpot(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-white p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="font-mono text-[11px] text-[var(--accent-primary)] uppercase">
-                  {ZONE_LABELS[selectedSpot.zone]} · {selectedSpot.municipality}
-                </p>
-                <h3 className="mt-1 font-serif text-3xl text-[var(--ink-primary)]">
-                  {selectedSpot.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedSpot(null)}
-                aria-label="Close spot details"
-                className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--bg-frame)] cursor-pointer"
-              >
-                <X className="h-4.5 w-4.5" />
-              </button>
-            </div>
+      <SpotDetailDrawer
+        spot={selectedSpot}
+        onClose={() => setSelectedSpot(null)}
+      />
 
-            <p className="mt-3 text-sm text-[var(--ink-muted)]">
-              {selectedSpot.budgetNote}
-            </p>
-            {selectedSpot.roadNote && (
-              <p className="mt-2 rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--ink-muted)]">
-                <strong>Road note:</strong> {selectedSpot.roadNote}
-              </p>
-            )}
-
-            <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--ink-muted)]">
-                <MapPin className="h-3.5 w-3.5" />
-                {selectedSpot.coords.lat.toFixed(4)},{' '}
-                {selectedSpot.coords.lng.toFixed(4)}
-              </span>
-              <a
-                href={selectedSpot.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ink-primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)]"
-              >
-                Open Maps
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
+      <PocketBisayaModal
+        open={bisayaOpen}
+        onClose={() => setBisayaOpen(false)}
+      />
     </div>
   );
 }
