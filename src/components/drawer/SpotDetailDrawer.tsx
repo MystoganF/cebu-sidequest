@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   Banknote,
   Bike,
+  Bookmark,
+  BookmarkCheck,
   Calendar,
   Camera,
   Clock,
@@ -10,12 +12,14 @@ import {
   Compass,
   Droplets,
   ExternalLink,
+  Flag,
   Fuel,
   MapPin,
   Moon,
   Mountain,
   Navigation,
   Pill,
+  Scale,
   Stethoscope,
   Store,
   Sunrise,
@@ -39,10 +43,15 @@ import {
 import { getSolarSummary } from '@/lib/solar/sun';
 import { fetchSpotWeather, type SpotWeather } from '@/lib/weather/openMeteo';
 import { TextWithGlossary } from '@/components/common/TermTooltip';
+import { buildReportSpotUrl } from '@/lib/sidequest/reportLinks';
 import type { EnrichedLaagSpot, EssentialKind, WeatherFit } from '@/types/spot';
 
 interface SpotDetailDrawerProps {
   spot: EnrichedLaagSpot | null;
+  isSaved: boolean;
+  isCompared: boolean;
+  onToggleSave: (spotId: string) => void;
+  onToggleCompare: (spotId: string) => void;
   onClose: () => void;
 }
 
@@ -76,7 +85,14 @@ interface WeatherState {
   failed: boolean;
 }
 
-export function SpotDetailDrawer({ spot, onClose }: SpotDetailDrawerProps) {
+export function SpotDetailDrawer({
+  spot,
+  isSaved,
+  isCompared,
+  onToggleSave,
+  onToggleCompare,
+  onClose,
+}: SpotDetailDrawerProps) {
   const [weatherState, setWeatherState] = useState<WeatherState>({
     spotId: '',
     data: null,
@@ -562,27 +578,74 @@ export function SpotDetailDrawer({ spot, onClose }: SpotDetailDrawerProps) {
                 Verified {spot.lastVerified}
               </span>
             </div>
+
+            <div className="flex justify-end">
+              <a
+                href={buildReportSpotUrl(spot)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--ink-muted)] transition hover:text-[var(--accent-primary)]"
+              >
+                <Flag className="h-3 w-3" />
+                Report closed or outdated info
+              </a>
+            </div>
           </div>
         </div>
 
         {/* Sticky bottom navigation CTA bar */}
-        <div className="flex items-center gap-2.5 border-t border-[var(--border-subtle)] bg-white px-5 py-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-white px-5 py-4">
+          <button
+            type="button"
+            onClick={() => onToggleSave(spot.id)}
+            aria-label={isSaved ? `Remove ${spot.name} from Laag List` : `Save ${spot.name} to Laag List`}
+            aria-pressed={isSaved}
+            title={isSaved ? 'Saved in Laag List' : 'Save to Laag List'}
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition cursor-pointer ${
+              isSaved
+                ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-white'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+            }`}
+          >
+            {isSaved ? (
+              <BookmarkCheck className="h-4 w-4" />
+            ) : (
+              <Bookmark className="h-4 w-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleCompare(spot.id)}
+            aria-label={isCompared ? `Remove ${spot.name} from Quick Compare` : `Add ${spot.name} to Quick Compare`}
+            aria-pressed={isCompared}
+            title={isCompared ? 'In Quick Compare' : 'Add to Quick Compare'}
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition cursor-pointer ${
+              isCompared
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+            }`}
+          >
+            <Scale className="h-4 w-4" />
+          </button>
+
           {mapsHref && (
             <a
               href={mapsHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--ink-primary)] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)]"
+              className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--ink-primary)] px-4 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)]"
             >
               Google Maps & Photos
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           )}
+
           <a
             href={wazeHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
           >
             <Navigation className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
             Waze

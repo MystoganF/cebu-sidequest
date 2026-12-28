@@ -15,6 +15,7 @@ export interface MatcherFilters {
   vibe: SpotVibe | 'all';
   transpo: TranspoAccess | 'all';
   category: SpotCategory | 'all';
+  budget: BudgetTier | 'all';
   query: string;
 }
 
@@ -24,6 +25,7 @@ export const DEFAULT_FILTERS: MatcherFilters = {
   vibe: 'all',
   transpo: 'all',
   category: 'all',
+  budget: 'all',
   query: '',
 };
 
@@ -215,6 +217,9 @@ export function matchSpots(
         filters.category === 'food-trip' &&
         (spot.categories.includes('food-trip') || spot.categories.includes('cafe'));
       if (!matchFoodCafe && !spot.categories.includes(filters.category)) continue;
+    }
+    if (filters.budget !== 'all' && spot.budgetTier !== filters.budget) {
+      continue;
     }
 
     let score = 0;

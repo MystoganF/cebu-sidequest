@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Bookmark,
   Calendar,
-  Compass,
   Dices,
   Languages,
-  Mountain,
+  LocateFixed,
+  Plus,
   RotateCcw,
+  Scale,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -20,8 +22,6 @@ import { heroSlides } from './data/spots/heroSlides';
 import {
   BUDGET_LABELS,
   DEFAULT_FILTERS,
-  TRANSPO_LABELS,
-  ZONE_LABELS,
   buildHeroCategoryRows,
   matchSpots,
   type MatcherFilters,
@@ -31,15 +31,40 @@ import {
   getCurrentTimeSlot,
   sortSpotsForRightNow,
 } from '@/lib/sidequest/contextSort';
+import {
+  haversineKm,
+  requestUserLocation,
+  type GeoPoint,
+} from '@/lib/sidequest/distance';
+import {
+  loadSavedSpotIds,
+  saveSpotIds,
+} from '@/lib/sidequest/laagListStorage';
 import { rollSidequest } from '@/lib/sidequest/rollSidequest';
+import {
+  buildShareableUrl,
+  parseFiltersFromUrl,
+  parseSavedIdsFromUrl,
+  replaceUrlState,
+} from '@/lib/sidequest/urlSync';
 import { fetchSpotWeather, type SpotWeather } from '@/lib/weather/openMeteo';
 import { HeroSection } from '@/components/hero/HeroSection';
 import { HighlightsSection } from '@/components/highlights/HighlightsSection';
+import { PhotoCard } from '@/components/cards/PhotoCard';
+import { FieldGuideCard } from '@/components/cards/FieldGuideCard';
 import { SpotDetailDrawer } from '@/components/drawer/SpotDetailDrawer';
+import { LaagListDrawer } from '@/components/drawer/LaagListDrawer';
+import { QuickCompareDrawer } from '@/components/compare/QuickCompareDrawer';
 import { PocketBisayaModal } from '@/components/common/PocketBisayaModal';
-import type { EnrichedLaagSpot, SpotCategory } from '@/types/spot';
+import { CreditsModal } from '@/components/common/CreditsModal';
+import { buildSuggestSpotUrl } from './lib/sidequest/reportLinks';
+import type { BudgetTier, EnrichedLaagSpot, SpotCategory } from '@/types/spot';
 
 const CEBU_CENTER = { lat: 10.3157, lng: 123.8854 };
+const VALID_SPOT_IDS = new Set(enrichedSpots.map((spot) => spot.id));
+const BUDGET_KEYS = Object.keys(BUDGET_LABELS) as BudgetTier[];
+
+type SortMode = 'default' | 'now' | 'near';
 
 function getManilaDateIso(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -51,10 +76,22 @@ function getManilaDateIso(): string {
 }
 
 export default function App() {
-  const [filters, setFilters] = useState<MatcherFilters>(DEFAULT_FILTERS);
-  const [sortByNow, setSortByNow] = useState(false);
+  const [filters, setFilters] = useState<MatcherFilters>(() => parseFiltersFromUrl());
+  const [savedIds, setSavedIds] = useState<string[]>(() => {
+    const fromUrl = parseSavedIdsFromUrl(VALID_SPOT_IDS);
+    return fromUrl !== null ? fromUrl : loadSavedSpotIds(VALID_SPOT_IDS);
+  });
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [sortMode, setSortMode] = useState<SortMode>('default');
+  const [userLocation, setUserLocation] = useState<GeoPoint | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [bisayaOpen, setBisayaOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const [laagListOpen, setLaagListOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [selectedSpot, setSelectedSpot] = useState<EnrichedLaagSpot | null>(null);
   const [cebuWeather, setCebuWeather] = useState<SpotWeather | null>(null);
 
@@ -68,9 +105,16 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    saveSpotIds(savedIds);
+  }, [savedIds]);
+
+  useEffect(() => {
+    replaceUrlState(filters, savedIds);
+  }, [filters, savedIds]);
+
   const highlightSpots = useMemo(() => getEnrichedHighlightSpots(), []);
   const categoryRows = useMemo(() => buildHeroCategoryRows(enrichedSpots), []);
-
   const currentSlot = useMemo(() => getCurrentTimeSlot(), []);
 
   const nextHoliday = useMemo(() => {
@@ -78,12 +122,56 @@ export default function App() {
     return holidays2027.find((h) => h.date >= today) ?? null;
   }, []);
 
+  const distanceMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!userLocation) return map;
+    for (const spot of enrichedSpots) {
+      map.set(
+        spot.id,
+        haversineKm(userLocation.lat, userLocation.lng, spot.coords.lat, spot.coords.lng)
+      );
+    }
+    return map;
+  }, [userLocation]);
+
   const matchedSpots = useMemo(() => {
     const base = matchSpots(enrichedSpots, filters);
-    return sortByNow
-      ? sortSpotsForRightNow(base, cebuWeather?.rainChancePct)
-      : base;
-  }, [filters, sortByNow, cebuWeather?.rainChancePct]);
+    if (sortMode === 'now') {
+      return sortSpotsForRightNow(base, cebuWeather?.rainChancePct);
+    }
+    if (sortMode === 'near' && userLocation) {
+      return [...base].sort((a, b) => {
+        const distA = distanceMap.get(a.id) ?? Infinity;
+        const distB = distanceMap.get(b.id) ?? Infinity;
+        return distA - distB;
+      });
+    }
+    return base;
+  }, [filters, sortMode, cebuWeather?.rainChancePct, userLocation, distanceMap]);
+
+  const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
+  const compareSet = useMemo(() => new Set(compareIds), [compareIds]);
+
+  const savedSpots = useMemo(
+    () =>
+      savedIds
+        .map((id) => getEnrichedSpotById(id))
+        .filter((spot): spot is EnrichedLaagSpot => spot !== undefined),
+    [savedIds]
+  );
+
+  const comparedSpots = useMemo(
+    () =>
+      compareIds
+        .map((id) => getEnrichedSpotById(id))
+        .filter((spot): spot is EnrichedLaagSpot => spot !== undefined),
+    [compareIds]
+  );
+
+  const shareUrl = useMemo(
+    () => buildShareableUrl(filters, savedIds),
+    [filters, savedIds]
+  );
 
   const hasActiveFilters =
     filters.zone !== 'all' ||
@@ -91,6 +179,7 @@ export default function App() {
     filters.vibe !== 'all' ||
     filters.transpo !== 'all' ||
     filters.category !== 'all' ||
+    filters.budget !== 'all' ||
     filters.query.trim().length > 0;
 
   const scrollToDirectory = () => {
@@ -116,6 +205,60 @@ export default function App() {
     if (found) setSelectedSpot(found);
   };
 
+  const handleToggleSave = (spotId: string) => {
+    setSavedIds((prev) =>
+      prev.includes(spotId) ? prev.filter((id) => id !== spotId) : [...prev, spotId]
+    );
+  };
+
+  const handleMoveSaved = (spotId: string, direction: 'up' | 'down') => {
+    setSavedIds((prev) => {
+      const idx = prev.indexOf(spotId);
+      if (idx === -1) return prev;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      if (moved) next.splice(targetIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const handleToggleCompare = (spotId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(spotId)) {
+        return prev.filter((id) => id !== spotId);
+      }
+      const next = prev.length >= 2 ? [...prev.slice(1), spotId] : [...prev, spotId];
+      if (next.length === 2) setCompareOpen(true);
+      return next;
+    });
+  };
+
+  const handleToggleNearMe = async () => {
+    if (sortMode === 'near') {
+      setSortMode('default');
+      return;
+    }
+
+    setLocationError(null);
+    if (userLocation) {
+      setSortMode('near');
+      return;
+    }
+
+    setLocating(true);
+    try {
+      const coords = await requestUserLocation();
+      setUserLocation(coords);
+      setSortMode('near');
+    } catch (err) {
+      setLocationError(err instanceof Error ? err.message : 'Unable to access location.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const handleRollSidequest = () => {
     const pool = matchedSpots.length > 0 ? matchedSpots : enrichedSpots;
     const pick = rollSidequest({
@@ -125,6 +268,15 @@ export default function App() {
     });
     if (pick) setSelectedSpot(pick);
   };
+
+  const handleCompareTopTwo = () => {
+    if (savedIds.length < 2) return;
+    setCompareIds(savedIds.slice(0, 2));
+    setLaagListOpen(false);
+    setCompareOpen(true);
+  };
+
+  const suggestSpotUrl = buildSuggestSpotUrl();
 
   return (
     <div className="min-h-screen bg-[var(--bg-frame)] p-3 sm:p-5 lg:p-6">
@@ -158,7 +310,9 @@ export default function App() {
             <div>
               <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                 Directory · Option A Local Matcher
-                {cebuWeather ? ` · Metro ${cebuWeather.temperatureC}°C, ${cebuWeather.rainChancePct}% rain` : ''}
+                {cebuWeather
+                  ? ` · Metro ${cebuWeather.temperatureC}°C, ${cebuWeather.rainChancePct}% rain`
+                  : ''}
               </p>
               <h2 className="mt-1 font-serif text-3xl text-[var(--ink-primary)] sm:text-4xl">
                 {matchedSpots.length} spot{matchedSpots.length === 1 ? '' : 's'} matched
@@ -174,10 +328,10 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setSortByNow((prev) => !prev)}
-                aria-pressed={sortByNow}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition cursor-pointer ${
-                  sortByNow
+                onClick={() => setSortMode((prev) => (prev === 'now' ? 'default' : 'now'))}
+                aria-pressed={sortMode === 'now'}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                  sortMode === 'now'
                     ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
                     : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
                 }`}
@@ -188,8 +342,23 @@ export default function App() {
 
               <button
                 type="button"
+                onClick={handleToggleNearMe}
+                disabled={locating}
+                aria-pressed={sortMode === 'near'}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                  sortMode === 'near'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                    : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+                }`}
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                {locating ? 'Locating...' : 'Near me'}
+              </button>
+
+              <button
+                type="button"
                 onClick={handleRollSidequest}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
               >
                 <Dices className="h-3.5 w-3.5" />
                 Roll a sidequest
@@ -197,8 +366,26 @@ export default function App() {
 
               <button
                 type="button"
+                onClick={() => setLaagListOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+              >
+                <Bookmark className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                Laag List ({savedIds.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCompareOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+              >
+                <Scale className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                Compare ({compareIds.length}/2)
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setBisayaOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
               >
                 <Languages className="h-3.5 w-3.5" />
                 Pocket Bisaya
@@ -208,13 +395,52 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setFilters(DEFAULT_FILTERS)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-medium text-[var(--ink-muted)] transition hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-muted)] transition hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset
                 </button>
               )}
             </div>
+          </div>
+
+          {/* Budget quick-filter strip */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by budget">
+              <button
+                type="button"
+                onClick={() => handleFilterChange({ budget: 'all' })}
+                aria-pressed={filters.budget === 'all'}
+                className={`rounded-full px-3 py-1 font-mono text-[11px] transition cursor-pointer ${
+                  filters.budget === 'all'
+                    ? 'bg-[var(--ink-primary)] text-white'
+                    : 'bg-white text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                All budgets
+              </button>
+              {BUDGET_KEYS.map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() =>
+                    handleFilterChange({ budget: filters.budget === tier ? 'all' : tier })
+                  }
+                  aria-pressed={filters.budget === tier}
+                  className={`rounded-full px-3 py-1 font-mono text-[11px] transition cursor-pointer ${
+                    filters.budget === tier
+                      ? 'bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
+                      : 'bg-white text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  {BUDGET_LABELS[tier]}
+                </button>
+              ))}
+            </div>
+
+            {locationError && (
+              <p className="text-xs text-[var(--accent-sun)]">{locationError}</p>
+            )}
           </div>
 
           {matchedSpots.length === 0 ? (
@@ -227,68 +453,21 @@ export default function App() {
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {matchedSpots.map((spot) => {
                 const resolved = resolveSpotImage(spot);
-                return (
-                  <article
-                    key={spot.id}
-                    onClick={() => setSelectedSpot(spot)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedSpot(spot);
-                      }
-                    }}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`Open details for ${spot.name}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition hover:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 cursor-pointer"
-                  >
-                    {resolved ? (
-                      <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--bg-frame)]">
-                        <img
-                          src={resolved.src}
-                          alt={spot.name}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                          loading="lazy"
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex aspect-[16/10] w-full items-end justify-between bg-gradient-to-br from-[#e7efec] to-[#d6e4df] p-4">
-                        <Compass className="h-6 w-6 text-[var(--accent-primary)]" />
-                        <span className="font-mono text-[10px] tracking-[0.08em] text-[var(--ink-muted)] uppercase">
-                          {spot.coords.lat.toFixed(3)}°N · {spot.coords.lng.toFixed(3)}°E
-                        </span>
-                      </div>
-                    )}
+                const distanceKm = distanceMap.get(spot.id);
+                const commonProps = {
+                  spot,
+                  distanceKm,
+                  isSaved: savedSet.has(spot.id),
+                  isCompared: compareSet.has(spot.id),
+                  onOpen: setSelectedSpot,
+                  onToggleSave: handleToggleSave,
+                  onToggleCompare: handleToggleCompare,
+                };
 
-                    <div className="flex flex-1 flex-col justify-between p-4">
-                      <div>
-                        <p className="font-mono text-[10px] tracking-[0.08em] text-[var(--accent-primary)] uppercase">
-                          {ZONE_LABELS[spot.zone]} · {spot.municipality}
-                        </p>
-                        <h3 className="mt-1 text-base font-semibold text-[var(--ink-primary)]">
-                          {spot.name}
-                        </h3>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
-                          {spot.highlights[0]}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)]/70 pt-3 font-mono text-[11px] text-[var(--ink-muted)]">
-                        <span>{BUDGET_LABELS[spot.budgetTier]}</span>
-                        <span>·</span>
-                        <span>{TRANSPO_LABELS[spot.transpoAccess[0]]}</span>
-                        {spot.elevationM !== undefined && (
-                          <>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1">
-                              <Mountain className="h-3 w-3" />
-                              {spot.elevationM} m
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </article>
+                return resolved ? (
+                  <PhotoCard key={spot.id} {...commonProps} image={resolved} />
+                ) : (
+                  <FieldGuideCard key={spot.id} {...commonProps} />
                 );
               })}
             </div>
@@ -297,9 +476,24 @@ export default function App() {
 
         <footer className="flex flex-wrap items-center justify-between gap-3 px-2 pb-2 font-mono text-[11px] text-[var(--ink-muted)]">
           <span>Cebu Sidequest · Field Guide</span>
-          <span>
-            Data: Wikimedia Commons · Open-Meteo (CC BY 4.0) · OpenStreetMap (ODbL) · Nager.Date
-          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={suggestSpotUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:text-[var(--accent-primary)]"
+            >
+              <Plus className="h-3 w-3" />
+              Suggest a spot
+            </a>
+            <button
+              type="button"
+              onClick={() => setCreditsOpen(true)}
+              className="underline hover:text-[var(--accent-primary)] cursor-pointer"
+            >
+              Credits & Data Sources
+            </button>
+          </div>
         </footer>
       </main>
 
@@ -346,6 +540,28 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
+                    setLaagListOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
+                >
+                  <Bookmark className="h-4 w-4 text-[var(--accent-primary)]" />
+                  Laag List ({savedIds.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setCompareOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
+                >
+                  <Scale className="h-4 w-4 text-[var(--accent-primary)]" />
+                  Quick Compare ({compareIds.length}/2)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
                     handleRollSidequest();
                   }}
                   className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
@@ -364,11 +580,30 @@ export default function App() {
                   <Languages className="h-4 w-4 text-[var(--accent-primary)]" />
                   Pocket Bisaya & Terms
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setCreditsOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
+                >
+                  Credits & Data Sources
+                </button>
+                <a
+                  href={suggestSpotUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)]"
+                >
+                  <Plus className="h-4 w-4 text-[var(--accent-primary)]" />
+                  Suggest a spot
+                </a>
               </nav>
             </div>
             <p className="font-mono text-[10px] leading-relaxed text-[var(--ink-muted)]">
-              Phase 2 next: MapLibre + OpenFreeMap map, Photon origin search, /api/route
-              proxy, saved Laag List, and Quick Compare.
+              Next: MapLibre GL + OpenFreeMap map, Photon origin search, and /api/route proxy.
             </p>
           </div>
         </div>
@@ -376,12 +611,43 @@ export default function App() {
 
       <SpotDetailDrawer
         spot={selectedSpot}
+        isSaved={selectedSpot ? savedSet.has(selectedSpot.id) : false}
+        isCompared={selectedSpot ? compareSet.has(selectedSpot.id) : false}
+        onToggleSave={handleToggleSave}
+        onToggleCompare={handleToggleCompare}
         onClose={() => setSelectedSpot(null)}
+      />
+
+      <LaagListDrawer
+        open={laagListOpen}
+        spots={savedSpots}
+        shareUrl={shareUrl}
+        onClose={() => setLaagListOpen(false)}
+        onOpenSpot={setSelectedSpot}
+        onMoveSpot={handleMoveSaved}
+        onRemoveSpot={handleToggleSave}
+        onClearAll={() => setSavedIds([])}
+        onCompareTopTwo={handleCompareTopTwo}
+      />
+
+      <QuickCompareDrawer
+        open={compareOpen}
+        spots={comparedSpots}
+        userLocation={userLocation}
+        onClose={() => setCompareOpen(false)}
+        onOpenSpot={setSelectedSpot}
+        onRemove={(id) => setCompareIds((prev) => prev.filter((item) => item !== id))}
+        onClear={() => setCompareIds([])}
       />
 
       <PocketBisayaModal
         open={bisayaOpen}
         onClose={() => setBisayaOpen(false)}
+      />
+
+      <CreditsModal
+        open={creditsOpen}
+        onClose={() => setCreditsOpen(false)}
       />
     </div>
   );
