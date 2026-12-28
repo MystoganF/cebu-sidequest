@@ -1,0 +1,202 @@
+{
+  "magellans-cross": {
+    "elevationM": 9,
+    "fetchedAt": "2026-12-28"
+  },
+  "basilica-santo-nino": {
+    "elevationM": 9,
+    "fetchedAt": "2026-12-28"
+  },
+  "fort-san-pedro": {
+    "elevationM": 6,
+    "fetchedAt": "2026-12-28"
+  },
+  "cebu-taoist-temple": {
+    "elevationM": 103,
+    "fetchedAt": "2026-12-28"
+  },
+  "yap-sandiego-house": {
+    "elevationM": 8,
+    "fetchedAt": "2026-12-28"
+  },
+  "colon-street": {
+    "elevationM": 18,
+    "fetchedAt": "2026-12-28"
+  },
+  "stamp-coffee-house": {
+    "elevationM": 27,
+    "fetchedAt": "2026-12-28"
+  },
+  "it-park-sugbo-mercado": {
+    "elevationM": 46,
+    "fetchedAt": "2026-12-28"
+  },
+  "cclex-srp-viewpoint": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "tops-lookout": {
+    "elevationM": 658,
+    "fetchedAt": "2026-12-28"
+  },
+  "temple-of-leah": {
+    "elevationM": 563,
+    "fetchedAt": "2026-12-28"
+  },
+  "sirao-garden": {
+    "elevationM": 534,
+    "fetchedAt": "2026-12-28"
+  },
+  "mountain-view-park": {
+    "elevationM": 651,
+    "fetchedAt": "2026-12-28"
+  },
+  "la-vie-in-the-sky": {
+    "elevationM": 587,
+    "fetchedAt": "2026-12-28"
+  },
+  "buwakan-ni-alejandra": {
+    "elevationM": 612,
+    "fetchedAt": "2026-12-28"
+  },
+  "west-35-balamban": {
+    "elevationM": 640,
+    "fetchedAt": "2026-12-28"
+  },
+  "mactan-shrine": {
+    "elevationM": 5,
+    "fetchedAt": "2026-12-28"
+  },
+  "olango-wildlife-sanctuary": {
+    "elevationM": 7,
+    "fetchedAt": "2026-12-28"
+  },
+  "san-vicente-marine-sanctuary": {
+    "elevationM": 8,
+    "fetchedAt": "2026-12-28"
+  },
+  "marigondon-beach-strip": {
+    "elevationM": 1,
+    "fetchedAt": "2026-12-28"
+  },
+  "ten-thousand-roses": {
+    "elevationM": 7,
+    "fetchedAt": "2026-12-28"
+  },
+  "osmena-peak": {
+    "elevationM": 893,
+    "fetchedAt": "2026-12-28"
+  },
+  "kawasan-falls": {
+    "elevationM": 51,
+    "fetchedAt": "2026-12-28"
+  },
+  "panagsama-beach-moalboal": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "white-beach-moalboal": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "moalboal-waterfall-pool": {
+    "elevationM": 17,
+    "fetchedAt": "2026-12-28"
+  },
+  "kandungaw-peak": {
+    "elevationM": 445,
+    "fetchedAt": "2026-12-28"
+  },
+  "inambakan-falls": {
+    "elevationM": 474,
+    "fetchedAt": "2026-12-28"
+  },
+  "aguinid-falls": {
+    "elevationM": 33,
+    "fetchedAt": "2026-12-28"
+  },
+  "tumalog-falls": {
+    "elevationM": 349,
+    "fetchedAt": "2026-12-28"
+  },
+  "simala-shrine": {
+    "elevationM": 104,
+    "fetchedAt": "2026-12-28"
+  },
+  "carcar-heritage-rotunda": {
+    "elevationM": 20,
+    "fetchedAt": "2026-12-28"
+  },
+  "boljoon-patrocinio-church": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "danasan-eco-park": {
+    "elevationM": 682,
+    "fetchedAt": "2026-12-28"
+  },
+  "sogod-coast-stops": {
+    "elevationM": 25,
+    "fetchedAt": "2026-12-28"
+  },
+  "san-remigio-lapyahan": {
+    "elevationM": 22,
+    "fetchedAt": "2026-12-28"
+  },
+  "bogo-plaza-coast": {
+    "elevationM": 12,
+    "fetchedAt": "2026-12-28"
+  },
+  "maya-port-daanbantayan": {
+    "elevationM": 10,
+    "fetchedAt": "2026-12-28"
+  },
+  "bojo-river-aloguinsan": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "hermits-cove-aloguinsan": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "hidden-beach-aloguinsan": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "molobolo-spring-tuburan": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "maravilla-beach-tabuelan": {
+    "elevationM": 20,
+    "fetchedAt": "2026-12-28"
+  },
+  "bantayan-kota-beach": {
+    "elevationM": 7,
+    "fetchedAt": "2026-12-28"
+  },
+  "virgin-island-bantayan": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "malapascua-bounty-beach": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "camotes-santiago-bay": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  },
+  "camotes-lake-danao": {
+    "elevationM": 1,
+    "fetchedAt": "2026-12-28"
+  },
+  "sumilon-island-sandbar": {
+    "elevationM": 33,
+    "fetchedAt": "2026-12-28"
+  },
+  "pescador-island-moalboal": {
+    "elevationM": 0,
+    "fetchedAt": "2026-12-28"
+  }
+}

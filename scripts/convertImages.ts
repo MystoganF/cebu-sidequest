@@ -39,7 +39,11 @@ function sanitizeSlug(rawBase: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-function getEffectiveDimensions(meta: sharp.Metadata): { width: number; height: number } {
+function getEffectiveDimensions(meta: {
+  width?: number;
+  height?: number;
+  orientation?: number;
+}): { width: number; height: number } {
   const w = meta.width ?? 0;
   const h = meta.height ?? 0;
   const isRotated = meta.orientation !== undefined && meta.orientation >= 5 && meta.orientation <= 8;

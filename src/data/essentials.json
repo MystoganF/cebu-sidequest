@@ -1,0 +1,2271 @@
+{
+  "magellans-cross": [
+    {
+      "kind": "atm",
+      "name": "Bank of Commerce ATM",
+      "lat": 10.29306,
+      "lng": 123.90251,
+      "distanceKm": 0.06
+    },
+    {
+      "kind": "atm",
+      "name": "Landbank",
+      "lat": 10.29303,
+      "lng": 123.90313,
+      "distanceKm": 0.12
+    },
+    {
+      "kind": "pharmacy",
+      "name": "La Neuva Pharmacy",
+      "lat": 10.29237,
+      "lng": 123.90266,
+      "distanceKm": 0.13
+    },
+    {
+      "kind": "clinic",
+      "name": "Cebu Sagrada Corazon Health Services, Inc.",
+      "lat": 10.29451,
+      "lng": 123.90308,
+      "distanceKm": 0.16
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Asia Chinese Drug Store",
+      "lat": 10.29262,
+      "lng": 123.89962,
+      "distanceKm": 0.28
+    },
+    {
+      "kind": "clinic",
+      "name": "St Peter - Paul Medical Clinic",
+      "lat": 10.29779,
+      "lng": 123.90255,
+      "distanceKm": 0.49
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 1.07
+    },
+    {
+      "kind": "fuel",
+      "name": "Seaoil",
+      "lat": 10.29664,
+      "lng": 123.87558,
+      "distanceKm": 2.92
+    }
+  ],
+  "basilica-santo-nino": [
+    {
+      "kind": "atm",
+      "name": "BDO",
+      "lat": 10.29518,
+      "lng": 123.90236,
+      "distanceKm": 0.1
+    },
+    {
+      "kind": "atm",
+      "name": "BDO",
+      "lat": 10.29518,
+      "lng": 123.90235,
+      "distanceKm": 0.1
+    },
+    {
+      "kind": "clinic",
+      "name": "Cebu Sagrada Corazon Health Services, Inc.",
+      "lat": 10.29451,
+      "lng": 123.90308,
+      "distanceKm": 0.11
+    },
+    {
+      "kind": "pharmacy",
+      "name": "La Neuva Pharmacy",
+      "lat": 10.29237,
+      "lng": 123.90266,
+      "distanceKm": 0.22
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Universe Pharmacy",
+      "lat": 10.29424,
+      "lng": 123.89935,
+      "distanceKm": 0.3
+    },
+    {
+      "kind": "clinic",
+      "name": "St Peter - Paul Medical Clinic",
+      "lat": 10.29779,
+      "lng": 123.90255,
+      "distanceKm": 0.39
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 0.98
+    },
+    {
+      "kind": "fuel",
+      "name": "Seaoil",
+      "lat": 10.29664,
+      "lng": 123.87558,
+      "distanceKm": 2.91
+    }
+  ],
+  "fort-san-pedro": [
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.29282,
+      "lng": 123.9038,
+      "distanceKm": 0.22
+    },
+    {
+      "kind": "atm",
+      "name": "Landbank",
+      "lat": 10.29303,
+      "lng": 123.90313,
+      "distanceKm": 0.3
+    },
+    {
+      "kind": "pharmacy",
+      "name": "La Neuva Pharmacy",
+      "lat": 10.29237,
+      "lng": 123.90266,
+      "distanceKm": 0.34
+    },
+    {
+      "kind": "clinic",
+      "name": "Cebu Sagrada Corazon Health Services, Inc.",
+      "lat": 10.29451,
+      "lng": 123.90308,
+      "distanceKm": 0.37
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Marie's Pharmacy",
+      "lat": 10.29693,
+      "lng": 123.90369,
+      "distanceKm": 0.54
+    },
+    {
+      "kind": "clinic",
+      "name": "St Peter - Paul Medical Clinic",
+      "lat": 10.29779,
+      "lng": 123.90255,
+      "distanceKm": 0.69
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 1.07
+    },
+    {
+      "kind": "fuel",
+      "name": "Seaoil",
+      "lat": 10.29664,
+      "lng": 123.87558,
+      "distanceKm": 3.34
+    }
+  ],
+  "cebu-taoist-temple": [
+    {
+      "kind": "pharmacy",
+      "name": "ThreeSixty",
+      "lat": 10.329,
+      "lng": 123.88124,
+      "distanceKm": 0.92
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Zarri",
+      "lat": 10.32943,
+      "lng": 123.88079,
+      "distanceKm": 0.93
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 10.3256,
+      "lng": 123.88038,
+      "distanceKm": 1.24
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.32937,
+      "lng": 123.90155,
+      "distanceKm": 1.58
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.32832,
+      "lng": 123.90384,
+      "distanceKm": 1.85
+    },
+    {
+      "kind": "clinic",
+      "name": "Metro Cebu Kidney Dialysis Center",
+      "lat": 10.31751,
+      "lng": 123.88515,
+      "distanceKm": 1.86
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 4.08
+    },
+    {
+      "kind": "fuel",
+      "name": "Seaoil",
+      "lat": 10.29664,
+      "lng": 123.87558,
+      "distanceKm": 4.37
+    }
+  ],
+  "yap-sandiego-house": [
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.29854,
+      "lng": 123.90382,
+      "distanceKm": 0.08
+    },
+    {
+      "kind": "clinic",
+      "name": "St Peter - Paul Medical Clinic",
+      "lat": 10.29779,
+      "lng": 123.90255,
+      "distanceKm": 0.17
+    },
+    {
+      "kind": "pharmacy",
+      "name": "TGP",
+      "lat": 10.29791,
+      "lng": 123.90223,
+      "distanceKm": 0.18
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Marie's Pharmacy",
+      "lat": 10.29693,
+      "lng": 123.90369,
+      "distanceKm": 0.24
+    },
+    {
+      "kind": "atm",
+      "name": "BDO",
+      "lat": 10.29518,
+      "lng": 123.90236,
+      "distanceKm": 0.45
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 0.46
+    },
+    {
+      "kind": "clinic",
+      "name": "Cebu Sagrada Corazon Health Services, Inc.",
+      "lat": 10.29451,
+      "lng": 123.90308,
+      "distanceKm": 0.51
+    },
+    {
+      "kind": "fuel",
+      "name": "Seaoil",
+      "lat": 10.29664,
+      "lng": 123.87558,
+      "distanceKm": 3.06
+    }
+  ],
+  "colon-street": [
+    {
+      "kind": "pharmacy",
+      "name": "GV Pharmacy",
+      "lat": 10.29758,
+      "lng": 123.89746,
+      "distanceKm": 0.06
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.29649,
+      "lng": 123.89839,
+      "distanceKm": 0.11
+    },
+    {
+      "kind": "atm",
+      "name": "BDO",
+      "lat": 10.29614,
+      "lng": 123.89841,
+      "distanceKm": 0.15
+    },
+    {
+      "kind": "atm",
+      "name": "PSBank",
+      "lat": 10.29615,
+      "lng": 123.8984,
+      "distanceKm": 0.15
+    },
+    {
+      "kind": "clinic",
+      "name": "Fortune Care Clinic",
+      "lat": 10.2989,
+      "lng": 123.89721,
+      "distanceKm": 0.19
+    },
+    {
+      "kind": "clinic",
+      "name": "St Peter - Paul Medical Clinic",
+      "lat": 10.29779,
+      "lng": 123.90255,
+      "distanceKm": 0.5
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 1.05
+    },
+    {
+      "kind": "fuel",
+      "name": "Seaoil",
+      "lat": 10.29664,
+      "lng": 123.87558,
+      "distanceKm": 2.45
+    }
+  ],
+  "stamp-coffee-house": [
+    {
+      "kind": "atm",
+      "name": "BDO Banco De Oro",
+      "lat": 10.32048,
+      "lng": 123.90323,
+      "distanceKm": 0.14
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Mercury Drug",
+      "lat": 10.3191,
+      "lng": 123.90408,
+      "distanceKm": 0.15
+    },
+    {
+      "kind": "atm",
+      "name": "Citibank",
+      "lat": 10.31969,
+      "lng": 123.90577,
+      "distanceKm": 0.16
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Watsons",
+      "lat": 10.31839,
+      "lng": 123.9052,
+      "distanceKm": 0.24
+    },
+    {
+      "kind": "clinic",
+      "name": "Chiropractic Clinic",
+      "lat": 10.31819,
+      "lng": 123.90516,
+      "distanceKm": 0.26
+    },
+    {
+      "kind": "clinic",
+      "name": "Barangay Luz Health Center",
+      "lat": 10.32367,
+      "lng": 123.9062,
+      "distanceKm": 0.41
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 2.05
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 10.32026,
+      "lng": 123.9263,
+      "distanceKm": 2.39
+    }
+  ],
+  "it-park-sugbo-mercado": [
+    {
+      "kind": "atm",
+      "name": "Metrobank",
+      "lat": 10.32819,
+      "lng": 123.90568,
+      "distanceKm": 0.11
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Mercury Drug",
+      "lat": 10.3281,
+      "lng": 123.90577,
+      "distanceKm": 0.12
+    },
+    {
+      "kind": "atm",
+      "name": "BPI",
+      "lat": 10.33053,
+      "lng": 123.90558,
+      "distanceKm": 0.15
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Watsons",
+      "lat": 10.33052,
+      "lng": 123.90692,
+      "distanceKm": 0.21
+    },
+    {
+      "kind": "clinic",
+      "name": "Barangay Luz Health Center",
+      "lat": 10.32367,
+      "lng": 123.9062,
+      "distanceKm": 0.62
+    },
+    {
+      "kind": "clinic",
+      "name": "Chiropractic Clinic",
+      "lat": 10.31819,
+      "lng": 123.90516,
+      "distanceKm": 1.23
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 10.32026,
+      "lng": 123.9263,
+      "distanceKm": 2.47
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.30209,
+      "lng": 123.90634,
+      "distanceKm": 3.02
+    }
+  ],
+  "cclex-srp-viewpoint": [
+    {
+      "kind": "pharmacy",
+      "name": "Premiere Pharmacy",
+      "lat": 10.25338,
+      "lng": 123.86086,
+      "distanceKm": 2.42
+    },
+    {
+      "kind": "clinic",
+      "name": "Kaiser Mecial Clinic",
+      "lat": 10.2805,
+      "lng": 123.88074,
+      "distanceKm": 2.46
+    },
+    {
+      "kind": "atm",
+      "name": "Euronet",
+      "lat": 10.2815,
+      "lng": 123.87842,
+      "distanceKm": 2.61
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Premiere Pharmacy",
+      "lat": 10.2554,
+      "lng": 123.85827,
+      "distanceKm": 2.66
+    },
+    {
+      "kind": "fuel",
+      "name": "Shell",
+      "lat": 10.25415,
+      "lng": 123.85496,
+      "distanceKm": 3.04
+    },
+    {
+      "kind": "clinic",
+      "name": "Dr. Alicia Yuipco- Delfin Clinic",
+      "lat": 10.28546,
+      "lng": 123.87147,
+      "distanceKm": 3.24
+    },
+    {
+      "kind": "fuel",
+      "name": "Mayronave Oil",
+      "lat": 10.25596,
+      "lng": 123.85193,
+      "distanceKm": 3.34
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.28615,
+      "lng": 123.86311,
+      "distanceKm": 3.74
+    }
+  ],
+  "tops-lookout": [
+    {
+      "kind": "fuel",
+      "name": "PT Power Trade",
+      "lat": 10.37503,
+      "lng": 123.85273,
+      "distanceKm": 2.05
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Mercury Drug",
+      "lat": 10.34647,
+      "lng": 123.89388,
+      "distanceKm": 3.67
+    },
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40536,
+      "lng": 123.85428,
+      "distanceKm": 4.28
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Zarri",
+      "lat": 10.32943,
+      "lng": 123.88079,
+      "distanceKm": 4.69
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.36037,
+      "lng": 123.91556,
+      "distanceKm": 5.01
+    },
+    {
+      "kind": "atm",
+      "name": "Metrobank",
+      "lat": 10.36919,
+      "lng": 123.91702,
+      "distanceKm": 5.05
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 10.3256,
+      "lng": 123.88038,
+      "distanceKm": 5.1
+    },
+    {
+      "kind": "clinic",
+      "name": "Skin Doctors",
+      "lat": 10.35089,
+      "lng": 123.91408,
+      "distanceKm": 5.2
+    }
+  ],
+  "temple-of-leah": [
+    {
+      "kind": "fuel",
+      "name": "PT Power Trade",
+      "lat": 10.37503,
+      "lng": 123.85273,
+      "distanceKm": 2.32
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Mercury Drug",
+      "lat": 10.34647,
+      "lng": 123.89388,
+      "distanceKm": 3.37
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Zarri",
+      "lat": 10.32943,
+      "lng": 123.88079,
+      "distanceKm": 4.46
+    },
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40536,
+      "lng": 123.85428,
+      "distanceKm": 4.55
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.36037,
+      "lng": 123.91556,
+      "distanceKm": 4.75
+    },
+    {
+      "kind": "atm",
+      "name": "Metrobank",
+      "lat": 10.36919,
+      "lng": 123.91702,
+      "distanceKm": 4.82
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 10.3256,
+      "lng": 123.88038,
+      "distanceKm": 4.87
+    },
+    {
+      "kind": "clinic",
+      "name": "Skin Doctors",
+      "lat": 10.35089,
+      "lng": 123.91408,
+      "distanceKm": 4.91
+    }
+  ],
+  "sirao-garden": [
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40536,
+      "lng": 123.85428,
+      "distanceKm": 1.47
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel from Sari2x stores",
+      "lat": 10.43166,
+      "lng": 123.8891,
+      "distanceKm": 3.48
+    },
+    {
+      "kind": "pharmacy",
+      "name": "TGP",
+      "lat": 10.39616,
+      "lng": 123.92181,
+      "distanceKm": 6.14
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Generika",
+      "lat": 10.38647,
+      "lng": 123.92119,
+      "distanceKm": 6.41
+    },
+    {
+      "kind": "clinic",
+      "name": "Kauswagan Community Clinic and Social Center",
+      "lat": 10.40902,
+      "lng": 123.93075,
+      "distanceKm": 6.95
+    },
+    {
+      "kind": "atm",
+      "name": "Metrobank",
+      "lat": 10.36919,
+      "lng": 123.91702,
+      "distanceKm": 7.02
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.36037,
+      "lng": 123.91556,
+      "distanceKm": 7.56
+    },
+    {
+      "kind": "clinic",
+      "name": "Skin Doctors",
+      "lat": 10.35089,
+      "lng": 123.91408,
+      "distanceKm": 8.25
+    }
+  ],
+  "mountain-view-park": [
+    {
+      "kind": "fuel",
+      "name": "PT Power Trade",
+      "lat": 10.37503,
+      "lng": 123.85273,
+      "distanceKm": 1.74
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Mercury Drug",
+      "lat": 10.34647,
+      "lng": 123.89388,
+      "distanceKm": 3.8
+    },
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40536,
+      "lng": 123.85428,
+      "distanceKm": 4.35
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Zarri",
+      "lat": 10.32943,
+      "lng": 123.88079,
+      "distanceKm": 4.57
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 10.3256,
+      "lng": 123.88038,
+      "distanceKm": 4.97
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.36037,
+      "lng": 123.91556,
+      "distanceKm": 5.37
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.35298,
+      "lng": 123.91402,
+      "distanceKm": 5.41
+    },
+    {
+      "kind": "clinic",
+      "name": "Skin Doctors",
+      "lat": 10.35089,
+      "lng": 123.91408,
+      "distanceKm": 5.49
+    }
+  ],
+  "la-vie-in-the-sky": [
+    {
+      "kind": "fuel",
+      "name": "PT Power Trade",
+      "lat": 10.37503,
+      "lng": 123.85273,
+      "distanceKm": 2.17
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Mercury Drug",
+      "lat": 10.34647,
+      "lng": 123.89388,
+      "distanceKm": 3.44
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Zarri",
+      "lat": 10.32943,
+      "lng": 123.88079,
+      "distanceKm": 4.4
+    },
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40536,
+      "lng": 123.85428,
+      "distanceKm": 4.56
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 10.3256,
+      "lng": 123.88038,
+      "distanceKm": 4.81
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.36037,
+      "lng": 123.91556,
+      "distanceKm": 4.92
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.35298,
+      "lng": 123.91402,
+      "distanceKm": 4.97
+    },
+    {
+      "kind": "clinic",
+      "name": "Skin Doctors",
+      "lat": 10.35089,
+      "lng": 123.91408,
+      "distanceKm": 5.06
+    }
+  ],
+  "buwakan-ni-alejandra": [
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40969,
+      "lng": 123.82564,
+      "distanceKm": 2.69
+    },
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40536,
+      "lng": 123.85428,
+      "distanceKm": 3.55
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 10.4124,
+      "lng": 123.80618,
+      "distanceKm": 3.89
+    }
+  ],
+  "west-35-balamban": [
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 10.4124,
+      "lng": 123.80618,
+      "distanceKm": 3.71
+    },
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40969,
+      "lng": 123.82564,
+      "distanceKm": 4.87
+    },
+    {
+      "kind": "fuel",
+      "name": "Gasoline Bottles",
+      "lat": 10.40536,
+      "lng": 123.85428,
+      "distanceKm": 7.44
+    }
+  ],
+  "mactan-shrine": [
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.30782,
+      "lng": 124.01318,
+      "distanceKm": 0.37
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.30674,
+      "lng": 124.01571,
+      "distanceKm": 0.43
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Watsons",
+      "lat": 10.30771,
+      "lng": 124.01242,
+      "distanceKm": 0.43
+    },
+    {
+      "kind": "atm",
+      "name": "UCPB Savings Bank",
+      "lat": 10.3078,
+      "lng": 124.01195,
+      "distanceKm": 0.46
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 10.30361,
+      "lng": 124.00654,
+      "distanceKm": 1.22
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 10.31301,
+      "lng": 123.9761,
+      "distanceKm": 4.28
+    },
+    {
+      "kind": "fuel",
+      "name": "M-Oil",
+      "lat": 10.29543,
+      "lng": 123.97429,
+      "distanceKm": 4.77
+    },
+    {
+      "kind": "clinic",
+      "name": "Lapu-Lapu City Social Hygiene Clinic",
+      "lat": 10.31627,
+      "lng": 123.96476,
+      "distanceKm": 5.54
+    }
+  ],
+  "olango-wildlife-sanctuary": [
+    {
+      "kind": "fuel",
+      "name": "Motor Gas",
+      "lat": 10.26384,
+      "lng": 124.04983,
+      "distanceKm": 0.85
+    },
+    {
+      "kind": "fuel",
+      "name": "Jetti",
+      "lat": 10.26535,
+      "lng": 124.04849,
+      "distanceKm": 1.06
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.30674,
+      "lng": 124.01571,
+      "distanceKm": 6.84
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.28384,
+      "lng": 123.99458,
+      "distanceKm": 6.95
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.2841,
+      "lng": 123.99476,
+      "distanceKm": 6.95
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.30782,
+      "lng": 124.01318,
+      "distanceKm": 7.1
+    },
+    {
+      "kind": "clinic",
+      "name": "Expert Care MEdical Clinic",
+      "lat": 10.28444,
+      "lng": 123.96924,
+      "distanceKm": 9.55
+    }
+  ],
+  "san-vicente-marine-sanctuary": [
+    {
+      "kind": "fuel",
+      "name": "Jetti",
+      "lat": 10.26535,
+      "lng": 124.04849,
+      "distanceKm": 2.11
+    },
+    {
+      "kind": "fuel",
+      "name": "Motor Gas",
+      "lat": 10.26384,
+      "lng": 124.04983,
+      "distanceKm": 2.17
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.28384,
+      "lng": 123.99458,
+      "distanceKm": 5.07
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.2841,
+      "lng": 123.99476,
+      "distanceKm": 5.07
+    },
+    {
+      "kind": "pharmacy",
+      "name": "TGP The Generics Pharmacy",
+      "lat": 10.29016,
+      "lng": 123.99058,
+      "distanceKm": 5.85
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.30674,
+      "lng": 124.01571,
+      "distanceKm": 5.87
+    },
+    {
+      "kind": "clinic",
+      "name": "Expert Care MEdical Clinic",
+      "lat": 10.28444,
+      "lng": 123.96924,
+      "distanceKm": 7.5
+    },
+    {
+      "kind": "clinic",
+      "name": "OMDC Medical Diagnostic Clinic",
+      "lat": 10.29626,
+      "lng": 123.96526,
+      "distanceKm": 8.5
+    }
+  ],
+  "marigondon-beach-strip": [
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 10.28384,
+      "lng": 123.99458,
+      "distanceKm": 1.24
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.2841,
+      "lng": 123.99476,
+      "distanceKm": 1.28
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Three Sixty Pharmacy",
+      "lat": 10.27489,
+      "lng": 123.9754,
+      "distanceKm": 1.56
+    },
+    {
+      "kind": "fuel",
+      "name": "Penrol Gas Station",
+      "lat": 10.27886,
+      "lng": 123.97325,
+      "distanceKm": 1.88
+    },
+    {
+      "kind": "fuel",
+      "name": "jetti",
+      "lat": 10.28286,
+      "lng": 123.97094,
+      "distanceKm": 2.28
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.29512,
+      "lng": 123.98655,
+      "distanceKm": 2.39
+    },
+    {
+      "kind": "clinic",
+      "name": "Expert Care MEdical Clinic",
+      "lat": 10.28444,
+      "lng": 123.96924,
+      "distanceKm": 2.52
+    },
+    {
+      "kind": "clinic",
+      "name": "OMDC Medical Diagnostic Clinic",
+      "lat": 10.29626,
+      "lng": 123.96526,
+      "distanceKm": 3.65
+    }
+  ],
+  "ten-thousand-roses": [
+    {
+      "kind": "pharmacy",
+      "name": "Watsons",
+      "lat": 10.25226,
+      "lng": 123.94928,
+      "distanceKm": 0.65
+    },
+    {
+      "kind": "atm",
+      "name": "Landbank",
+      "lat": 10.25243,
+      "lng": 123.94969,
+      "distanceKm": 0.67
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Our Lady of All Nations Pharmacy",
+      "lat": 10.25238,
+      "lng": 123.95012,
+      "distanceKm": 0.67
+    },
+    {
+      "kind": "atm",
+      "name": "RCBC Savings Bank",
+      "lat": 10.25266,
+      "lng": 123.94947,
+      "distanceKm": 0.7
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 10.25852,
+      "lng": 123.94842,
+      "distanceKm": 1.35
+    },
+    {
+      "kind": "clinic",
+      "name": "Coremed",
+      "lat": 10.26418,
+      "lng": 123.94656,
+      "distanceKm": 2
+    },
+    {
+      "kind": "fuel",
+      "name": "iFeul",
+      "lat": 10.26906,
+      "lng": 123.94612,
+      "distanceKm": 2.54
+    },
+    {
+      "kind": "fuel",
+      "name": "Caltex",
+      "lat": 10.26943,
+      "lng": 123.94606,
+      "distanceKm": 2.58
+    }
+  ],
+  "osmena-peak": [
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.81898,
+      "lng": 123.44255,
+      "distanceKm": 0.61
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.81821,
+      "lng": 123.4446,
+      "distanceKm": 0.85
+    }
+  ],
+  "kawasan-falls": [
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.80947,
+      "lng": 123.36727,
+      "distanceKm": 1.07
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.86825,
+      "lng": 123.3953,
+      "distanceKm": 7.59
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 9.72496,
+      "lng": 123.33995,
+      "distanceKm": 9.48
+    }
+  ],
+  "panagsama-beach-moalboal": [
+    {
+      "kind": "convenience",
+      "name": "MNM",
+      "lat": 9.94837,
+      "lng": 123.366,
+      "distanceKm": 0.15
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.94801,
+      "lng": 123.36606,
+      "distanceKm": 0.16
+    },
+    {
+      "kind": "atm",
+      "name": "PNB",
+      "lat": 9.95025,
+      "lng": 123.36607,
+      "distanceKm": 0.28
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 9.95018,
+      "lng": 123.36718,
+      "distanceKm": 0.36
+    },
+    {
+      "kind": "pharmacy",
+      "name": "The Generics Pharmacy",
+      "lat": 9.95044,
+      "lng": 123.36743,
+      "distanceKm": 0.4
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 9.93812,
+      "lng": 123.39154,
+      "distanceKm": 3.16
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 9.93974,
+      "lng": 123.39338,
+      "distanceKm": 3.29
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 9.93782,
+      "lng": 123.39296,
+      "distanceKm": 3.31
+    },
+    {
+      "kind": "fuel",
+      "name": "GD",
+      "lat": 9.93872,
+      "lng": 123.39352,
+      "distanceKm": 3.34
+    }
+  ],
+  "white-beach-moalboal": [
+    {
+      "kind": "convenience",
+      "name": "Basdako Grocery",
+      "lat": 9.97746,
+      "lng": 123.37712,
+      "distanceKm": 0.8
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.95284,
+      "lng": 123.36616,
+      "distanceKm": 2.57
+    },
+    {
+      "kind": "pharmacy",
+      "name": "The Generics Pharmacy",
+      "lat": 9.95044,
+      "lng": 123.36743,
+      "distanceKm": 2.81
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 9.95018,
+      "lng": 123.36718,
+      "distanceKm": 2.84
+    },
+    {
+      "kind": "atm",
+      "name": "PNB",
+      "lat": 9.95025,
+      "lng": 123.36607,
+      "distanceKm": 2.85
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 9.97055,
+      "lng": 123.40403,
+      "distanceKm": 3.76
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 9.93974,
+      "lng": 123.39338,
+      "distanceKm": 4.73
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 9.93812,
+      "lng": 123.39154,
+      "distanceKm": 4.78
+    },
+    {
+      "kind": "fuel",
+      "name": "GD",
+      "lat": 9.93872,
+      "lng": 123.39352,
+      "distanceKm": 4.84
+    }
+  ],
+  "moalboal-waterfall-pool": [
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 9.92981,
+      "lng": 123.4021,
+      "distanceKm": 0.62
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.93742,
+      "lng": 123.39316,
+      "distanceKm": 0.8
+    },
+    {
+      "kind": "convenience",
+      "name": "Ciony Store",
+      "lat": 9.9373,
+      "lng": 123.39309,
+      "distanceKm": 0.8
+    },
+    {
+      "kind": "fuel",
+      "name": "GD",
+      "lat": 9.93872,
+      "lng": 123.39352,
+      "distanceKm": 0.82
+    },
+    {
+      "kind": "pharmacy",
+      "name": "ThreeSixty",
+      "lat": 9.93773,
+      "lng": 123.39308,
+      "distanceKm": 0.82
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 9.93746,
+      "lng": 123.39297,
+      "distanceKm": 0.82
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 9.94074,
+      "lng": 123.39442,
+      "distanceKm": 0.88
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 9.93812,
+      "lng": 123.39154,
+      "distanceKm": 0.99
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 9.94377,
+      "lng": 123.39621,
+      "distanceKm": 1.06
+    }
+  ],
+  "kandungaw-peak": [
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.81898,
+      "lng": 123.44255,
+      "distanceKm": 2.78
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.81821,
+      "lng": 123.4446,
+      "distanceKm": 3.02
+    }
+  ],
+  "inambakan-falls": [
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 9.70745,
+      "lng": 123.36376,
+      "distanceKm": 1.06
+    },
+    {
+      "kind": "convenience",
+      "name": "Sun Xi Mini-Store",
+      "lat": 9.712,
+      "lng": 123.38246,
+      "distanceKm": 2.2
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 9.72496,
+      "lng": 123.33995,
+      "distanceKm": 4.21
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 9.66116,
+      "lng": 123.3247,
+      "distanceKm": 6.29
+    },
+    {
+      "kind": "atm",
+      "name": "bancnet",
+      "lat": 9.65181,
+      "lng": 123.32438,
+      "distanceKm": 7.05
+    }
+  ],
+  "aguinid-falls": [
+    {
+      "kind": "convenience",
+      "name": "Yawa Store",
+      "lat": 9.54286,
+      "lng": 123.30543,
+      "distanceKm": 0.63
+    },
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 9.56929,
+      "lng": 123.3133,
+      "distanceKm": 2.52
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 9.52432,
+      "lng": 123.30566,
+      "distanceKm": 2.55
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 9.57084,
+      "lng": 123.31381,
+      "distanceKm": 2.7
+    }
+  ],
+  "tumalog-falls": [
+    {
+      "kind": "convenience",
+      "name": "Ester 2 Store",
+      "lat": 9.46394,
+      "lng": 123.37912,
+      "distanceKm": 2.72
+    },
+    {
+      "kind": "convenience",
+      "name": "Alice Eatery and store",
+      "lat": 9.46371,
+      "lng": 123.37899,
+      "distanceKm": 2.73
+    },
+    {
+      "kind": "fuel",
+      "name": "Red petron",
+      "lat": 9.51141,
+      "lng": 123.42064,
+      "distanceKm": 6.27
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 9.51543,
+      "lng": 123.4253,
+      "distanceKm": 6.93
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 9.5197,
+      "lng": 123.43131,
+      "distanceKm": 7.73
+    },
+    {
+      "kind": "atm",
+      "name": "7-Eleven",
+      "lat": 9.52133,
+      "lng": 123.43199,
+      "distanceKm": 7.89
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Roxanne Pharmacy",
+      "lat": 9.4172,
+      "lng": 123.33223,
+      "distanceKm": 8.71
+    }
+  ],
+  "simala-shrine": [
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 10.01541,
+      "lng": 123.61925,
+      "distanceKm": 4.65
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 10.02145,
+      "lng": 123.61911,
+      "distanceKm": 5.25
+    }
+  ],
+  "carcar-heritage-rotunda": [
+    {
+      "kind": "pharmacy",
+      "name": "Sato Pharmacy",
+      "lat": 10.10403,
+      "lng": 123.6409,
+      "distanceKm": 0.21
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Three Sixty Pharmacy",
+      "lat": 10.10393,
+      "lng": 123.64059,
+      "distanceKm": 0.22
+    },
+    {
+      "kind": "atm",
+      "name": "PNB",
+      "lat": 10.1038,
+      "lng": 123.64053,
+      "distanceKm": 0.23
+    },
+    {
+      "kind": "fuel",
+      "name": "GD",
+      "lat": 10.10415,
+      "lng": 123.63939,
+      "distanceKm": 0.24
+    },
+    {
+      "kind": "atm",
+      "name": "BPB",
+      "lat": 10.10919,
+      "lng": 123.64668,
+      "distanceKm": 0.76
+    },
+    {
+      "kind": "clinic",
+      "name": "Women and Children Lying-in Polyclinic and Laboratory",
+      "lat": 10.09844,
+      "lng": 123.64353,
+      "distanceKm": 0.89
+    },
+    {
+      "kind": "fuel",
+      "name": "Regasco LPG Refilling Station",
+      "lat": 10.14394,
+      "lng": 123.68472,
+      "distanceKm": 6.42
+    }
+  ],
+  "boljoon-patrocinio-church": [
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 9.62543,
+      "lng": 123.47923,
+      "distanceKm": 1.37
+    }
+  ],
+  "danasan-eco-park": [],
+  "sogod-coast-stops": [
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 10.76174,
+      "lng": 124.00525,
+      "distanceKm": 1.16
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Generika",
+      "lat": 10.76729,
+      "lng": 124.00533,
+      "distanceKm": 1.74
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.76736,
+      "lng": 124.00584,
+      "distanceKm": 1.76
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 10.77058,
+      "lng": 124.00608,
+      "distanceKm": 2.11
+    },
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 10.72293,
+      "lng": 124.0134,
+      "distanceKm": 3.57
+    }
+  ],
+  "san-remigio-lapyahan": [
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 11.07865,
+      "lng": 123.93898,
+      "distanceKm": 0.7
+    },
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 11.07837,
+      "lng": 123.93694,
+      "distanceKm": 0.82
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 11.07625,
+      "lng": 123.94538,
+      "distanceKm": 1.04
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Ursal",
+      "lat": 11.09318,
+      "lng": 123.94535,
+      "distanceKm": 1.07
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 11.07266,
+      "lng": 123.95384,
+      "distanceKm": 1.93
+    },
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 11.12958,
+      "lng": 123.96177,
+      "distanceKm": 5.49
+    },
+    {
+      "kind": "clinic",
+      "name": "Bogo Clinical Laboratory",
+      "lat": 11.05067,
+      "lng": 124.00404,
+      "distanceKm": 7.85
+    },
+    {
+      "kind": "clinic",
+      "name": "North Cebu Surgical Clinic",
+      "lat": 11.05065,
+      "lng": 124.00429,
+      "distanceKm": 7.87
+    }
+  ],
+  "bogo-plaza-coast": [
+    {
+      "kind": "pharmacy",
+      "name": "Evercare",
+      "lat": 11.05045,
+      "lng": 124.00559,
+      "distanceKm": 0.09
+    },
+    {
+      "kind": "pharmacy",
+      "name": "R&F",
+      "lat": 11.05096,
+      "lng": 124.00584,
+      "distanceKm": 0.11
+    },
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 11.05124,
+      "lng": 124.00537,
+      "distanceKm": 0.16
+    },
+    {
+      "kind": "convenience",
+      "name": "Bogo San Vicente Store",
+      "lat": 11.04901,
+      "lng": 124.00512,
+      "distanceKm": 0.18
+    },
+    {
+      "kind": "clinic",
+      "name": "North Cebu Surgical Clinic",
+      "lat": 11.05065,
+      "lng": 124.00429,
+      "distanceKm": 0.23
+    },
+    {
+      "kind": "clinic",
+      "name": "Bogo Clinical Laboratory",
+      "lat": 11.05067,
+      "lng": 124.00404,
+      "distanceKm": 0.25
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 11.04523,
+      "lng": 123.99987,
+      "distanceKm": 0.89
+    },
+    {
+      "kind": "fuel",
+      "name": "RePhil",
+      "lat": 11.05534,
+      "lng": 124.01432,
+      "distanceKm": 1.05
+    }
+  ],
+  "maya-port-daanbantayan": [
+    {
+      "kind": "convenience",
+      "name": "Fellis Enterprise",
+      "lat": 11.2746,
+      "lng": 124.06281,
+      "distanceKm": 0.48
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 11.27416,
+      "lng": 124.05304,
+      "distanceKm": 0.92
+    },
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 11.24963,
+      "lng": 124.0011,
+      "distanceKm": 7.2
+    },
+    {
+      "kind": "atm",
+      "name": "Landbank",
+      "lat": 11.25051,
+      "lng": 123.99837,
+      "distanceKm": 7.43
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 11.32748,
+      "lng": 124.11306,
+      "distanceKm": 7.94
+    },
+    {
+      "kind": "fuel",
+      "name": "DAR",
+      "lat": 11.22357,
+      "lng": 124.01025,
+      "distanceKm": 8.17
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Woo Pharmacy",
+      "lat": 11.32918,
+      "lng": 124.11439,
+      "distanceKm": 8.17
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 11.33033,
+      "lng": 124.11728,
+      "distanceKm": 8.49
+    }
+  ],
+  "bojo-river-aloguinsan": [
+    {
+      "kind": "atm",
+      "name": "Landbank",
+      "lat": 10.27026,
+      "lng": 123.58406,
+      "distanceKm": 7.08
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Botika ng Barangay",
+      "lat": 10.16055,
+      "lng": 123.56392,
+      "distanceKm": 7.24
+    }
+  ],
+  "hermits-cove-aloguinsan": [
+    {
+      "kind": "atm",
+      "name": "Landbank",
+      "lat": 10.27026,
+      "lng": 123.58406,
+      "distanceKm": 7.34
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Botika ng Barangay",
+      "lat": 10.16055,
+      "lng": 123.56392,
+      "distanceKm": 8.09
+    }
+  ],
+  "hidden-beach-aloguinsan": [
+    {
+      "kind": "atm",
+      "name": "Landbank",
+      "lat": 10.27026,
+      "lng": 123.58406,
+      "distanceKm": 7.46
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Botika ng Barangay",
+      "lat": 10.16055,
+      "lng": 123.56392,
+      "distanceKm": 8.3
+    }
+  ],
+  "molobolo-spring-tuburan": [
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 10.72775,
+      "lng": 123.82605,
+      "distanceKm": 0.71
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Circle",
+      "lat": 10.72881,
+      "lng": 123.82468,
+      "distanceKm": 0.72
+    },
+    {
+      "kind": "convenience",
+      "name": "7-Eleven",
+      "lat": 10.72743,
+      "lng": 123.82544,
+      "distanceKm": 0.78
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 10.72674,
+      "lng": 123.82551,
+      "distanceKm": 0.84
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 10.72414,
+      "lng": 123.82309,
+      "distanceKm": 1.23
+    }
+  ],
+  "maravilla-beach-tabuelan": [
+    {
+      "kind": "pharmacy",
+      "name": "Botica Luya",
+      "lat": 10.82547,
+      "lng": 123.87047,
+      "distanceKm": 3.83
+    },
+    {
+      "kind": "convenience",
+      "name": "Abbebo Store",
+      "lat": 10.9079,
+      "lng": 123.89561,
+      "distanceKm": 5.74
+    }
+  ],
+  "bantayan-kota-beach": [
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 11.16743,
+      "lng": 123.73611,
+      "distanceKm": 1.07
+    },
+    {
+      "kind": "fuel",
+      "name": "Shell",
+      "lat": 11.16647,
+      "lng": 123.73867,
+      "distanceKm": 1.12
+    },
+    {
+      "kind": "convenience",
+      "name": "ShanMonXian’s Corner Store",
+      "lat": 11.16971,
+      "lng": 123.72659,
+      "distanceKm": 1.38
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Botica Cesa",
+      "lat": 11.16522,
+      "lng": 123.71913,
+      "distanceKm": 1.6
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Generika",
+      "lat": 11.16587,
+      "lng": 123.71948,
+      "distanceKm": 1.61
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 11.16587,
+      "lng": 123.76897,
+      "distanceKm": 4.09
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 11.15463,
+      "lng": 123.80643,
+      "distanceKm": 8.11
+    },
+    {
+      "kind": "atm",
+      "name": "PNB",
+      "lat": 11.15451,
+      "lng": 123.8064,
+      "distanceKm": 8.11
+    }
+  ],
+  "virgin-island-bantayan": [
+    {
+      "kind": "atm",
+      "name": "Euronet",
+      "lat": 11.15719,
+      "lng": 123.80704,
+      "distanceKm": 1.28
+    },
+    {
+      "kind": "convenience",
+      "name": "Lyn Lyn's Store",
+      "lat": 11.15843,
+      "lng": 123.80622,
+      "distanceKm": 1.29
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 11.16039,
+      "lng": 123.8049,
+      "distanceKm": 1.35
+    },
+    {
+      "kind": "pharmacy",
+      "name": "ThreeSixty Pharmacy",
+      "lat": 11.15509,
+      "lng": 123.80694,
+      "distanceKm": 1.43
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 11.15463,
+      "lng": 123.80643,
+      "distanceKm": 1.51
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 11.15454,
+      "lng": 123.80647,
+      "distanceKm": 1.51
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 11.17195,
+      "lng": 123.80045,
+      "distanceKm": 2.01
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 11.16255,
+      "lng": 123.77481,
+      "distanceKm": 4.58
+    }
+  ],
+  "malapascua-bounty-beach": [
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 11.32701,
+      "lng": 124.11715,
+      "distanceKm": 0.07
+    },
+    {
+      "kind": "atm",
+      "name": "Euronet",
+      "lat": 11.32898,
+      "lng": 124.11785,
+      "distanceKm": 0.3
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 11.32921,
+      "lng": 124.11478,
+      "distanceKm": 0.41
+    },
+    {
+      "kind": "convenience",
+      "name": "Lindy's Sari Sari",
+      "lat": 11.32901,
+      "lng": 124.11431,
+      "distanceKm": 0.43
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Woo Pharmacy",
+      "lat": 11.32918,
+      "lng": 124.11439,
+      "distanceKm": 0.44
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 11.33033,
+      "lng": 124.11728,
+      "distanceKm": 0.44
+    },
+    {
+      "kind": "fuel",
+      "name": "Petron",
+      "lat": 11.27416,
+      "lng": 124.05304,
+      "distanceKm": 9.09
+    }
+  ],
+  "camotes-santiago-bay": [
+    {
+      "kind": "convenience",
+      "name": "Waldo's Store",
+      "lat": 10.62753,
+      "lng": 124.40992,
+      "distanceKm": 6.08
+    },
+    {
+      "kind": "fuel",
+      "name": "C&S Gasoline",
+      "lat": 10.63543,
+      "lng": 124.37103,
+      "distanceKm": 6.46
+    },
+    {
+      "kind": "fuel",
+      "name": "D & P Gasoline Station",
+      "lat": 10.62753,
+      "lng": 124.42302,
+      "distanceKm": 6.85
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Rose Pharmacy",
+      "lat": 10.64335,
+      "lng": 124.37888,
+      "distanceKm": 7.19
+    },
+    {
+      "kind": "convenience",
+      "name": "Convenience store",
+      "lat": 10.64375,
+      "lng": 124.37812,
+      "distanceKm": 7.24
+    },
+    {
+      "kind": "pharmacy",
+      "name": "TGP",
+      "lat": 10.64564,
+      "lng": 124.38206,
+      "distanceKm": 7.43
+    },
+    {
+      "kind": "atm",
+      "name": "DBP",
+      "lat": 10.64591,
+      "lng": 124.38218,
+      "distanceKm": 7.46
+    },
+    {
+      "kind": "atm",
+      "name": "ATM",
+      "lat": 10.53646,
+      "lng": 124.3247,
+      "distanceKm": 8.06
+    }
+  ],
+  "camotes-lake-danao": [
+    {
+      "kind": "convenience",
+      "name": "gloria store",
+      "lat": 10.67153,
+      "lng": 124.34035,
+      "distanceKm": 0.2
+    },
+    {
+      "kind": "fuel",
+      "name": "Canoche Gas",
+      "lat": 10.65693,
+      "lng": 124.34603,
+      "distanceKm": 1.68
+    },
+    {
+      "kind": "convenience",
+      "name": "Rosalin Store",
+      "lat": 10.65176,
+      "lng": 124.33938,
+      "distanceKm": 2.23
+    },
+    {
+      "kind": "pharmacy",
+      "name": "IRA Pharmancy & General Merchendisa",
+      "lat": 10.65151,
+      "lng": 124.33907,
+      "distanceKm": 2.26
+    },
+    {
+      "kind": "fuel",
+      "name": "Island Fuel",
+      "lat": 10.65133,
+      "lng": 124.3388,
+      "distanceKm": 2.28
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Danne's Pharmacy",
+      "lat": 10.65133,
+      "lng": 124.33894,
+      "distanceKm": 2.28
+    },
+    {
+      "kind": "atm",
+      "name": "DBP",
+      "lat": 10.64591,
+      "lng": 124.38218,
+      "distanceKm": 5.22
+    }
+  ],
+  "sumilon-island-sandbar": [
+    {
+      "kind": "convenience",
+      "name": "Ester 1 Store",
+      "lat": 9.46021,
+      "lng": 123.37719,
+      "distanceKm": 3.44
+    },
+    {
+      "kind": "convenience",
+      "name": "Sunrise 888",
+      "lat": 9.46342,
+      "lng": 123.37887,
+      "distanceKm": 3.71
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Roxanne Pharmacy",
+      "lat": 9.4172,
+      "lng": 123.33223,
+      "distanceKm": 6.48
+    },
+    {
+      "kind": "fuel",
+      "name": "Red petron",
+      "lat": 9.51141,
+      "lng": 123.42064,
+      "distanceKm": 9.5
+    }
+  ],
+  "pescador-island-moalboal": [
+    {
+      "kind": "convenience",
+      "name": "Emma's Store",
+      "lat": 9.94485,
+      "lng": 123.36806,
+      "distanceKm": 3.7
+    },
+    {
+      "kind": "atm",
+      "name": "Euronet",
+      "lat": 9.94445,
+      "lng": 123.36859,
+      "distanceKm": 3.72
+    },
+    {
+      "kind": "convenience",
+      "name": "Ja Sari-sari Store",
+      "lat": 9.94604,
+      "lng": 123.36757,
+      "distanceKm": 3.75
+    },
+    {
+      "kind": "atm",
+      "name": "PNB",
+      "lat": 9.95025,
+      "lng": 123.36607,
+      "distanceKm": 3.96
+    },
+    {
+      "kind": "pharmacy",
+      "name": "The Generics Pharmacy",
+      "lat": 9.95044,
+      "lng": 123.36743,
+      "distanceKm": 4.07
+    },
+    {
+      "kind": "clinic",
+      "name": "Clinic",
+      "lat": 9.93812,
+      "lng": 123.39154,
+      "distanceKm": 5.67
+    },
+    {
+      "kind": "pharmacy",
+      "name": "Pharmacy",
+      "lat": 9.93746,
+      "lng": 123.39297,
+      "distanceKm": 5.8
+    },
+    {
+      "kind": "fuel",
+      "name": "GD",
+      "lat": 9.93872,
+      "lng": 123.39352,
+      "distanceKm": 5.9
+    },
+    {
+      "kind": "fuel",
+      "name": "Fuel station",
+      "lat": 9.93974,
+      "lng": 123.39338,
+      "distanceKm": 5.92
+    }
+  ]
+}

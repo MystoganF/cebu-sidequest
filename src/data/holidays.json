@@ -1,0 +1,92 @@
+[
+  {
+    "date": "2027-01-01",
+    "localName": "New Year's Day",
+    "name": "New Year's Day"
+  },
+  {
+    "date": "2027-02-06",
+    "localName": "Chinese New Year",
+    "name": "Chinese New Year"
+  },
+  {
+    "date": "2027-03-25",
+    "localName": "Maundy Thursday",
+    "name": "Maundy Thursday"
+  },
+  {
+    "date": "2027-03-26",
+    "localName": "Good Friday",
+    "name": "Good Friday"
+  },
+  {
+    "date": "2027-03-27",
+    "localName": "Holy Saturday",
+    "name": "Holy Saturday"
+  },
+  {
+    "date": "2027-04-09",
+    "localName": "Day of Valor",
+    "name": "Day of Valor"
+  },
+  {
+    "date": "2027-05-01",
+    "localName": "Labour Day",
+    "name": "Labour Day"
+  },
+  {
+    "date": "2027-06-12",
+    "localName": "Independence Day",
+    "name": "Independence Day"
+  },
+  {
+    "date": "2027-08-21",
+    "localName": "Ninoy Aquino Day",
+    "name": "Ninoy Aquino Day"
+  },
+  {
+    "date": "2027-08-30",
+    "localName": "National Heroes Day",
+    "name": "National Heroes Day"
+  },
+  {
+    "date": "2027-10-31",
+    "localName": "All Saints' Day Eve",
+    "name": "All Saints' Day Eve"
+  },
+  {
+    "date": "2027-11-01",
+    "localName": "All Saints' Day",
+    "name": "All Saints' Day"
+  },
+  {
+    "date": "2027-11-30",
+    "localName": "Bonifacio Day",
+    "name": "Bonifacio Day"
+  },
+  {
+    "date": "2027-12-08",
+    "localName": "Feast of the Immaculate Conception of Mary",
+    "name": "Feast of the Immaculate Conception of Mary"
+  },
+  {
+    "date": "2027-12-24",
+    "localName": "Christmas Eve",
+    "name": "Christmas Eve"
+  },
+  {
+    "date": "2027-12-25",
+    "localName": "Christmas Day",
+    "name": "Christmas Day"
+  },
+  {
+    "date": "2027-12-30",
+    "localName": "Rizal Day",
+    "name": "Rizal Day"
+  },
+  {
+    "date": "2027-12-31",
+    "localName": "Last Day of The Year",
+    "name": "Last Day of The Year"
+  }
+]
