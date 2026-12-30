@@ -104,6 +104,7 @@ export function SpotPage() {
   const [passport, setPassport] = useState<PassportState>(EMPTY_PASSPORT);
   const [hydrated, setHydrated] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [failedImgSrc, setFailedImgSrc] = useState<string | null>(null);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -190,10 +191,11 @@ export function SpotPage() {
       <article className="space-y-6">
         <header className="overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           <div className="relative h-64 w-full overflow-hidden bg-gradient-to-br from-[#0f2b27] to-[#1d544c] sm:h-80">
-            {resolved ? (
+            {resolved && failedImgSrc !== resolved.src ? (
               <img
                 src={resolved.src}
                 alt={spot.name}
+                onError={() => setFailedImgSrc(resolved.src)}
                 className="h-full w-full object-cover"
               />
             ) : (

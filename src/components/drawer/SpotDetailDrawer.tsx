@@ -120,6 +120,7 @@ export function SpotDetailDrawer({
     data: null,
     failed: false,
   });
+  const [failedImgSrc, setFailedImgSrc] = useState<string | null>(null);
 
   useEffect(() => {
     if (!spot) return;
@@ -200,10 +201,11 @@ export function SpotDetailDrawer({
         <div className="flex-1 overflow-y-auto">
           {/* Header visual */}
           <div className="relative h-60 w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0f2b27] to-[#1d544c] sm:h-68">
-            {resolved ? (
+            {resolved && failedImgSrc !== resolved.src ? (
               <img
                 src={resolved.src}
                 alt={spot.name}
+                onError={() => setFailedImgSrc(resolved.src)}
                 className="h-full w-full object-cover"
               />
             ) : (

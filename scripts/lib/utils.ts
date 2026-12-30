@@ -1,6 +1,5 @@
-// Add a reachable contact email before scaling automated runs in production
 export const USER_AGENT =
-  'CebuSidequest/1.0 (https://github.com/MystoganF/cebu-sidequest)';
+  'CebuSidequest/1.0 (https://github.com/MystoganF/cebu-sidequest; keansaligue@gmail.com)';
 
 const HTML_ENTITIES: Record<string, string> = {
   '&amp;': '&',

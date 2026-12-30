@@ -3,6 +3,7 @@ import {
   DEFAULT_GEMINI_MODEL,
   MAX_AI_BODY_BYTES,
   isAllowedOrigin,
+  parseGeminiApiKeys,
   runSidequestAi,
 } from '../src/lib/ai/sidequestAiCore';
 
@@ -121,9 +122,17 @@ export default async function handler(
     }
   }
 
+  const apiKeys = parseGeminiApiKeys([
+    process.env.GEMINI_API_KEYS,
+    process.env.GEMINI_API_KEY,
+    process.env.GEMINI_API_KEY_2,
+    process.env.GEMINI_API_KEY_3,
+    process.env.GEMINI_API_KEY_4,
+  ]);
+
   const result = await runSidequestAi({
     body: parsedBody,
-    apiKey: process.env.GEMINI_API_KEY,
+    apiKeys,
     model: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
     spots: allSpots,
   });

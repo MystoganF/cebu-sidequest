@@ -5,12 +5,14 @@ import { WikiImageMapSchema, type WikiImageEntry } from '../src/types/spot.ts';
 import { fetchWithRetry, isSafeHttpUrl, sleep, stripHtml } from './lib/utils.ts';
 
 interface WikiApiPage {
+  title?: string;
   fullurl?: string;
   thumbnail?: { source?: string };
   imageinfo?: Array<{
     url?: string;
     thumburl?: string;
     descriptionurl?: string;
+    mime?: string;
     extmetadata?: {
       Artist?: { value?: string };
       LicenseShortName?: { value?: string };
@@ -25,36 +27,72 @@ interface WikiApiResponse {
   };
 }
 
+// Ordered short-to-broad Wikimedia Commons search queries for spots lacking a direct photo
+const COMMONS_SEARCH_QUERIES: Record<string, readonly string[]> = {
+  'mactan-shrine': ['Mactan Shrine', 'Lapu-Lapu monument Mactan'],
+  'yap-sandiego-house': ['Yap-Sandiego', 'Yap Sandiego house Cebu'],
+  'boljoon-patrocinio-church': ['Patrocinio de Maria Boljoon', 'Boljoon church'],
+  'inambakan-falls': ['Inambakan Falls', 'Inambakan Ginatilan'],
+  'aguinid-falls': ['Aguinid Falls', 'Aguinid Samboan'],
+  'tumalog-falls': ['Tumalog Falls', 'Tumalog Oslob'],
+  'kandungaw-peak': ['Kandungaw Peak', 'Kandungaw Dalaguete'],
+  'bojo-river-aloguinsan': ['Bojo River Aloguinsan', 'Bojo River'],
+  'hermits-cove-aloguinsan': ["Hermit's Cove Aloguinsan", 'Hermits Cove Cebu'],
+  'hidden-beach-aloguinsan': ['Hidden Beach Aloguinsan', 'Aloguinsan beach'],
+  'molobolo-spring-tuburan': ['Molobolo Spring', 'Tuburan Cebu spring'],
+  'maravilla-beach-tabuelan': ['Maravilla Beach Tabuelan', 'Tabuelan beach Cebu'],
+  'white-beach-moalboal': ['Basdaku Moalboal', 'White Beach Moalboal'],
+  'camotes-lake-danao': ['Lake Danao Camotes', 'Lake Danao Pacijan'],
+  'ten-thousand-roses': ['10000 Roses Cordova', 'Cordova Cebu roses'],
+  'mountain-view-park': ['Mountain View Busay', 'Busay Cebu view'],
+  'la-vie-in-the-sky': ['La Vie in the Sky Cebu', 'Busay Cebu City'],
+  'buwakan-ni-alejandra': ['Buwakan ni Alejandra', 'Balamban Cebu garden'],
+  'west-35-balamban': ['West 35 Balamban', 'Transcentral Highway Balamban'],
+  'danasan-eco-park': ['Danasan Eco Adventure', 'Danao Cebu'],
+  'san-remigio-lapyahan': ['San Remigio Cebu beach', 'Lapyahan San Remigio'],
+  'maya-port-daanbantayan': ['Maya Port Daanbantayan', 'Daanbantayan Cebu coast'],
+  'bogo-plaza-coast': ['Bogo City Cebu', 'Bogo Cebu bay'],
+  'sogod-coast-stops': ['Sogod Cebu', 'Sogod highway Cebu'],
+  'san-vicente-marine-sanctuary': ['Olango Island sanctuary', 'Olango Island Cebu'],
+  'marigondon-beach-strip': ['Marigondon Lapu-Lapu', 'Lapu-Lapu beach Cebu'],
+};
+
+const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const PHOTO_EXT_RE = /\.(jpe?g|png|webp)(\?|$)/i;
+const SKIP_TITLE_RE =
+  /map|logo|icon|coat[_\s]of[_\s]arms|flag|plaque|seal|diagram|chart|signature|stamp|locator/i;
+
 function getFirstPage(data: WikiApiResponse): WikiApiPage | undefined {
   const pages = data.query?.pages;
   if (!pages) return undefined;
   return Object.values(pages)[0];
 }
 
-async function fetchCommonsFile(commonsFile: string): Promise<WikiImageEntry | null> {
-  const fileTitle = commonsFile.startsWith('File:') ? commonsFile : `File:${commonsFile}`;
-  const url =
-    `https://commons.wikimedia.org/w/api.php?action=query&redirects=1` +
-    `&titles=${encodeURIComponent(fileTitle)}` +
-    `&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960&format=json`;
+function toEntryFromImageInfo(
+  page: WikiApiPage,
+  fallbackTitle: string
+): WikiImageEntry | null {
+  const info = page.imageinfo?.[0];
+  if (info?.mime && !ALLOWED_MIMES.has(info.mime)) return null;
 
-  const res = await fetchWithRetry(url);
-  if (!res.ok) return null;
-
-  const data = (await res.json()) as WikiApiResponse;
-  const info = getFirstPage(data)?.imageinfo?.[0];
   const imgUrl = isSafeHttpUrl(info?.thumburl)
     ? info.thumburl
     : isSafeHttpUrl(info?.url)
       ? info.url
       : null;
 
-  if (!imgUrl) return null;
+  if (!imgUrl || (!info?.mime && !PHOTO_EXT_RE.test(imgUrl))) return null;
 
   const meta = info?.extmetadata;
-  const fallbackPage = `https://commons.wikimedia.org/wiki/${encodeURIComponent(fileTitle)}`;
-  const sourcePage = isSafeHttpUrl(info?.descriptionurl) ? info.descriptionurl : fallbackPage;
-  const licenseUrl = isSafeHttpUrl(meta?.LicenseUrl?.value) ? meta.LicenseUrl.value : undefined;
+  const fallbackPage = `https://commons.wikimedia.org/wiki/${encodeURIComponent(
+    page.title ?? fallbackTitle
+  )}`;
+  const sourcePage = isSafeHttpUrl(info?.descriptionurl)
+    ? info.descriptionurl
+    : fallbackPage;
+  const licenseUrl = isSafeHttpUrl(meta?.LicenseUrl?.value)
+    ? meta.LicenseUrl.value
+    : undefined;
 
   return {
     url: imgUrl,
@@ -65,14 +103,41 @@ async function fetchCommonsFile(commonsFile: string): Promise<WikiImageEntry | n
   };
 }
 
-async function fetchWikipediaTitle(wikiTitle: string): Promise<WikiImageEntry | null> {
+async function fetchCommonsFile(
+  commonsFile: string
+): Promise<{ entry: WikiImageEntry; matchedTitle: string } | null> {
+  const fileTitle = commonsFile.startsWith('File:') ? commonsFile : `File:${commonsFile}`;
+  const url =
+    `https://commons.wikimedia.org/w/api.php?action=query&redirects=1` +
+    `&titles=${encodeURIComponent(fileTitle)}` +
+    `&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=960&format=json&origin=*`;
+
+  const res = await fetchWithRetry(url);
+  if (!res.ok) {
+    console.warn(`  [commons file HTTP ${res.status}] ${fileTitle}`);
+    return null;
+  }
+
+  const data = (await res.json()) as WikiApiResponse;
+  const page = getFirstPage(data);
+  if (!page) return null;
+  const entry = toEntryFromImageInfo(page, fileTitle);
+  return entry ? { entry, matchedTitle: page.title ?? fileTitle } : null;
+}
+
+async function fetchWikipediaTitle(
+  wikiTitle: string
+): Promise<{ entry: WikiImageEntry; matchedTitle: string } | null> {
   const url =
     `https://en.wikipedia.org/w/api.php?action=query&redirects=1` +
     `&titles=${encodeURIComponent(wikiTitle)}` +
-    `&prop=pageimages|info&inprop=url&pithumbsize=960&pilicense=free&format=json`;
+    `&prop=pageimages|info&inprop=url&pithumbsize=960&pilicense=free&format=json&origin=*`;
 
   const res = await fetchWithRetry(url);
-  if (!res.ok) return null;
+  if (!res.ok) {
+    console.warn(`  [wiki title HTTP ${res.status}] ${wikiTitle}`);
+    return null;
+  }
 
   const data = (await res.json()) as WikiApiResponse;
   const page = getFirstPage(data);
@@ -83,28 +148,73 @@ async function fetchWikipediaTitle(wikiTitle: string): Promise<WikiImageEntry | 
   const sourcePage = isSafeHttpUrl(page?.fullurl) ? page.fullurl : fallbackPage;
 
   return {
-    url: imgUrl,
-    artist: 'Wikimedia Commons Contributor',
-    license: 'Free License (check source)',
-    sourcePage,
+    entry: {
+      url: imgUrl,
+      artist: 'Wikimedia Commons Contributor',
+      license: 'Free License (check source)',
+      sourcePage,
+    },
+    matchedTitle: `wp:${wikiTitle}`,
   };
 }
 
+async function searchCommonsPhoto(
+  queries: readonly string[]
+): Promise<{ entry: WikiImageEntry; matchedTitle: string } | null> {
+  for (const query of queries) {
+    const url =
+      `https://commons.wikimedia.org/w/api.php?action=query` +
+      `&generator=search&gsrnamespace=6&gsrlimit=8` +
+      `&gsrsearch=${encodeURIComponent(query)}` +
+      `&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=960&format=json&origin=*`;
+
+    const res = await fetchWithRetry(url);
+    if (!res.ok) {
+      console.warn(`  [commons search HTTP ${res.status}] "${query}"`);
+      continue;
+    }
+
+    const data = (await res.json()) as WikiApiResponse;
+    const pages = Object.values(data.query?.pages ?? {});
+    for (const page of pages) {
+      const title = page.title ?? '';
+      if (SKIP_TITLE_RE.test(title)) continue;
+      const entry = toEntryFromImageInfo(page, query);
+      if (entry) {
+        return { entry, matchedTitle: title };
+      }
+    }
+
+    await sleep(250);
+  }
+
+  return null;
+}
+
 async function run(): Promise<void> {
-  const targets = allSpots.filter((s) => !s.localImage && (s.commonsFile || s.wikiTitle));
+  const targets = allSpots.filter(
+    (s) =>
+      !s.localImage &&
+      (s.commonsFile || s.wikiTitle || Boolean(COMMONS_SEARCH_QUERIES[s.id]))
+  );
   const output: Record<string, WikiImageEntry> = {};
 
   for (const spot of targets) {
     try {
-      const entry = spot.commonsFile
-        ? await fetchCommonsFile(spot.commonsFile)
-        : spot.wikiTitle
-          ? await fetchWikipediaTitle(spot.wikiTitle)
-          : null;
+      let result: { entry: WikiImageEntry; matchedTitle: string } | null = null;
+      if (spot.commonsFile) {
+        result = await fetchCommonsFile(spot.commonsFile);
+      }
+      if (!result && spot.wikiTitle) {
+        result = await fetchWikipediaTitle(spot.wikiTitle);
+      }
+      if (!result && COMMONS_SEARCH_QUERIES[spot.id]) {
+        result = await searchCommonsPhoto(COMMONS_SEARCH_QUERIES[spot.id]!);
+      }
 
-      if (entry) {
-        output[spot.id] = entry;
-        console.log(`OK   ${spot.id}`);
+      if (result) {
+        output[spot.id] = result.entry;
+        console.log(`OK   ${spot.id}  -> ${result.matchedTitle}`);
       } else {
         console.log(`MISS ${spot.id}`);
       }

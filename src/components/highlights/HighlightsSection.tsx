@@ -29,6 +29,16 @@ export function HighlightsSection({
   onSelectSpot,
 }: HighlightsSectionProps) {
   const [startIdx, setStartIdx] = useState(0);
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set());
+
+  const markFailed = (id: string) => {
+    setFailedIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
 
   const visibleCount = Math.min(3, spots.length);
   const visibleSpots: EnrichedLaagSpot[] = [];
@@ -126,13 +136,21 @@ export function HighlightsSection({
                       SLOT_CLASSES[idx] ?? SLOT_CLASSES[0]
                     }`}
                   >
-                    {spot.localImage && (
+                    {spot.localImage && !failedIds.has(spot.id) ? (
                       <img
                         src={spot.localImage}
                         alt={spot.name}
+                        onError={() => markFailed(spot.id)}
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         loading="lazy"
                       />
+                    ) : (
+                      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#e7efec] to-[#d0e1dc] p-4 text-[var(--ink-muted)]">
+                        <Compass className="h-6 w-6 text-[var(--accent-primary)]" />
+                        <span className="font-mono text-[10px] uppercase">
+                          {ZONE_LABELS[spot.zone]}
+                        </span>
+                      </div>
                     )}
                   </div>
 

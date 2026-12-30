@@ -11,6 +11,13 @@
     "license": "Free License (check source)",
     "sourcePage": "https://en.wikipedia.org/wiki/Fort_San_Pedro"
   },
+  "yap-sandiego-house": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Yap-Sandiego_Ancestral_House%2C_Cebu_City.jpg/960px-Yap-Sandiego_Ancestral_House%2C_Cebu_City.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Subhashish Panigrahi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Yap-Sandiego_Ancestral_House,_Cebu_City.jpg"
+  },
   "colon-street": {
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Colon_Street-Osme%C3%B1a_Boulevard_intersection_close-up_%28Cebu_City%3B_09-05-2022%29.jpg/960px-Colon_Street-Osme%C3%B1a_Boulevard_intersection_close-up_%28Cebu_City%3B_09-05-2022%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "artist": "Wikimedia Commons Contributor",
@@ -23,11 +30,60 @@
     "license": "Free License (check source)",
     "sourcePage": "https://en.wikipedia.org/wiki/Cebu%E2%80%93Cordova_Link_Expressway"
   },
+  "mountain-view-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Chixboy_Busay_June_2025_001.jpg/960px-Chixboy_Busay_June_2025_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Martin Michlmayr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Chixboy_Busay_June_2025_001.jpg"
+  },
+  "buwakan-ni-alejandra": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Felixbertos_2022_04_001.jpg/960px-Felixbertos_2022_04_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Martin Michlmayr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Felixbertos_2022_04_001.jpg"
+  },
   "olango-wildlife-sanctuary": {
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Wildlife_Sanctuary_in_Olango_Island.jpg/960px-Wildlife_Sanctuary_in_Olango_Island.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "artist": "Wikimedia Commons Contributor",
     "license": "Free License (check source)",
     "sourcePage": "https://en.wikipedia.org/wiki/Olango_Island_Group"
+  },
+  "san-vicente-marine-sanctuary": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Olango_Island.jpg/960px-Olango_Island.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Hydrochic",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Olango_Island.jpg"
+  },
+  "marigondon-beach-strip": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Basak-Marigondon_Road_in_Lapu-Lapu_City_%282023-12-03%29.jpg/960px-Basak-Marigondon_Road_in_Lapu-Lapu_City_%282023-12-03%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "PaulGorduiz106",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Basak-Marigondon_Road_in_Lapu-Lapu_City_(2023-12-03).jpg"
+  },
+  "white-beach-moalboal": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/White_Beach_Moalboal.JPG/960px-White_Beach_Moalboal.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Lindstrm",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:White_Beach_Moalboal.JPG"
+  },
+  "inambakan-falls": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/IMG-20200306-WA0133.jpg/960px-IMG-20200306-WA0133.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "WanderMheL",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:IMG-20200306-WA0133.jpg"
+  },
+  "tumalog-falls": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Tumalog_Falls_in_Oslob.jpg/960px-Tumalog_Falls_in_Oslob.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Iampjanz",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Tumalog_Falls_in_Oslob.jpg"
   },
   "simala-shrine": {
     "url": "https://thumb.wikimedia.org/wikipedia/en/thumb/c/c5/Monastery_of_the_Holy_Eucharist_Simala_%28Sibonga%2C_Cebu%3B_01-18-2023%29.jpg/960px-Monastery_of_the_Holy_Eucharist_Simala_%28Sibonga%2C_Cebu%3B_01-18-2023%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
@@ -40,6 +96,20 @@
     "artist": "Wikimedia Commons Contributor",
     "license": "Free License (check source)",
     "sourcePage": "https://en.wikipedia.org/wiki/Carcar"
+  },
+  "boljoon-patrocinio-church": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Boljoon_Church%2C_Cebu.jpg/960px-Boljoon_Church%2C_Cebu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Adamdaley",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Boljoon_Church,_Cebu.jpg"
+  },
+  "bojo-river-aloguinsan": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Bojo_River.jpg/960px-Bojo_River.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "artist": "Warrendering",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Bojo_River.jpg"
   },
   "malapascua-bounty-beach": {
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Malapascua_%28island%29%2C_Tropical_lagoon%2C_Pure_tropical_bliss%2C_Philippines.jpg/960px-Malapascua_%28island%29%2C_Tropical_lagoon%2C_Pure_tropical_bliss%2C_Philippines.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",

@@ -241,17 +241,52 @@ interface GeminiGenerateResponse {
 
 export interface HandleAiParams {
   body: unknown;
-  apiKey: string | undefined;
+  apiKey?: string | undefined;
+  apiKeys?: readonly string[];
   model?: string;
   spots: readonly LaagSpot[];
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }
 
+export function parseGeminiApiKeys(
+  rawValues: readonly (string | undefined)[]
+): string[] {
+  const seen = new Set<string>();
+  const keys: string[] = [];
+  for (const raw of rawValues) {
+    if (!raw) continue;
+    for (const part of raw.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed || seen.has(trimmed)) continue;
+      seen.add(trimmed);
+      keys.push(trimmed);
+    }
+  }
+  return keys;
+}
+
+function isRetryableKeyStatus(status: number): boolean {
+  return (
+    status === 429 ||
+    status === 401 ||
+    status === 403 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  );
+}
+
 export async function runSidequestAi(
   params: HandleAiParams
 ): Promise<AiCoreResult> {
-  if (!params.apiKey) {
+  const keyPool = parseGeminiApiKeys([
+    ...(params.apiKeys ?? []),
+    params.apiKey,
+  ]);
+
+  if (keyPool.length === 0) {
     return {
       status: 503,
       payload: {
@@ -293,119 +328,152 @@ export async function runSidequestAi(
   );
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-  const controller = new AbortController();
   const timeoutMs = params.timeoutMs ?? AI_TIMEOUT_MS;
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const doFetch = params.fetchImpl ?? fetch;
-
-  try {
-    const upstream = await doFetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': params.apiKey,
+  const requestBody = JSON.stringify({
+    systemInstruction: {
+      parts: [{ text: systemInstruction }],
+    },
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: userPrompt }],
       },
-      signal: controller.signal,
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemInstruction }],
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userPrompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 700,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
+    ],
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 700,
+      responseMimeType: 'application/json',
+    },
+  });
 
-    if (upstream.status === 429) {
-      const retryHeader = upstream.headers.get('retry-after');
-      const retryAfterSec = retryHeader ? Math.max(5, parseInt(retryHeader, 10) || 30) : 30;
-      return {
-        status: 429,
-        retryAfterSec,
-        payload: {
-          error: 'AI quota reached for the moment. Please wait a bit and try again.',
-          retryAfterSec,
-        },
-      };
-    }
+  let lastFailure: AiCoreResult | null = null;
 
-    if (!upstream.ok) {
-      return {
-        status: 502,
-        payload: {
-          error: 'Upstream AI service is temporarily unavailable. Try again shortly.',
-        },
-      };
-    }
+  for (let i = 0; i < keyPool.length; i += 1) {
+    const key = keyPool[i]!;
+    const hasNextKey = i < keyPool.length - 1;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-    const geminiJson = (await upstream.json()) as GeminiGenerateResponse;
-    const rawText = geminiJson.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? '')
-      .join('')
-      .trim();
-
-    if (!rawText) {
-      return {
-        status: 502,
-        payload: { error: 'AI returned an empty response. Try rephrasing your request.' },
-      };
-    }
-
-    let parsedJson: unknown;
     try {
-      parsedJson = JSON.parse(extractJsonText(rawText));
-    } catch {
-      return {
-        status: 502,
-        payload: { error: 'AI returned an unreadable response format. Try again.' },
-      };
-    }
+      const upstream = await doFetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key,
+        },
+        signal: controller.signal,
+        body: requestBody,
+      });
 
-    const validatedOutput = AiSidequestResponseSchema.safeParse(parsedJson);
-    if (!validatedOutput.success) {
-      return {
-        status: 502,
-        payload: { error: 'AI response did not match the expected itinerary format.' },
-      };
-    }
+      if (upstream.status === 429) {
+        const retryHeader = upstream.headers.get('retry-after');
+        const retryAfterSec = retryHeader
+          ? Math.max(5, parseInt(retryHeader, 10) || 30)
+          : 30;
+        lastFailure = {
+          status: 429,
+          retryAfterSec,
+          payload: {
+            error:
+              'AI quota reached for the moment. Please wait a bit and try again.',
+            retryAfterSec,
+          },
+        };
+        if (hasNextKey) continue;
+        return lastFailure;
+      }
 
-    const grounded = sanitizeGroundedResponse(
-      validatedOutput.data,
-      validIds,
-      spotNames
-    );
-    if (!grounded) {
+      if (!upstream.ok) {
+        lastFailure = {
+          status: 502,
+          payload: {
+            error:
+              'Upstream AI service is temporarily unavailable. Try again shortly.',
+          },
+        };
+        if (hasNextKey && isRetryableKeyStatus(upstream.status)) continue;
+        return lastFailure;
+      }
+
+      const geminiJson = (await upstream.json()) as GeminiGenerateResponse;
+      const rawText = geminiJson.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text ?? '')
+        .join('')
+        .trim();
+
+      if (!rawText) {
+        return {
+          status: 502,
+          payload: {
+            error:
+              'AI returned an empty response. Try rephrasing your request.',
+          },
+        };
+      }
+
+      let parsedJson: unknown;
+      try {
+        parsedJson = JSON.parse(extractJsonText(rawText));
+      } catch {
+        return {
+          status: 502,
+          payload: {
+            error: 'AI returned an unreadable response format. Try again.',
+          },
+        };
+      }
+
+      const validatedOutput = AiSidequestResponseSchema.safeParse(parsedJson);
+      if (!validatedOutput.success) {
+        return {
+          status: 502,
+          payload: {
+            error: 'AI response did not match the expected itinerary format.',
+          },
+        };
+      }
+
+      const grounded = sanitizeGroundedResponse(
+        validatedOutput.data,
+        validIds,
+        spotNames
+      );
+      if (!grounded) {
+        return {
+          status: 502,
+          payload: {
+            error:
+              'AI could not match your prompt to verified Cebu spots. Try broadening it.',
+          },
+        };
+      }
+
       return {
-        status: 502,
+        status: 200,
+        payload: grounded,
+      };
+    } catch (err) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      lastFailure = {
+        status: isAbort ? 504 : 502,
         payload: {
-          error: 'AI could not match your prompt to verified Cebu spots. Try broadening it.',
+          error: isAbort
+            ? 'AI request timed out. Try a shorter prompt or retry.'
+            : 'Could not reach the AI service right now.',
         },
       };
+      if (hasNextKey && !isAbort) continue;
+      return lastFailure;
+    } finally {
+      clearTimeout(timer);
     }
-
-    return {
-      status: 200,
-      payload: grounded,
-    };
-  } catch (err) {
-    const isAbort = err instanceof Error && err.name === 'AbortError';
-    return {
-      status: isAbort ? 504 : 502,
-      payload: {
-        error: isAbort
-          ? 'AI request timed out. Try a shorter prompt or retry.'
-          : 'Could not reach the AI service right now.',
-      },
-    };
-  } finally {
-    clearTimeout(timer);
   }
+
+  return (
+    lastFailure ?? {
+      status: 502,
+      payload: { error: 'All configured AI keys failed to respond.' },
+    }
+  );
 }
