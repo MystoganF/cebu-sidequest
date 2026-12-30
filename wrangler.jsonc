@@ -1,0 +1,12 @@
+{
+  "name": "cebusidequest",
+  "compatibility_date": "2026-12-30",
+  "main": "./worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  }
+}
