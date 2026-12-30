@@ -74,21 +74,22 @@ export function LaagListDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-end bg-black/45 backdrop-blur-xs md:items-stretch"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="laag-list-title"
     >
       <aside
-        className="flex h-full w-full max-w-md flex-col bg-[var(--bg-surface)] shadow-2xl"
+        className="flex h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[var(--bg-surface)] shadow-2xl md:h-full md:rounded-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-white px-6 py-5">
+        <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border-subtle)] md:hidden" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-white px-6 py-4">
           <div>
             <p className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.1em] text-[var(--accent-primary)] uppercase">
               <Bookmark className="h-3.5 w-3.5" />
-              Saved Locally
+              Saved Trip List
             </p>
             <h2
               id="laag-list-title"
@@ -179,7 +180,7 @@ export function LaagListDrawer({
           )}
         </div>
 
-        <div className="space-y-2.5 border-t border-[var(--border-subtle)] bg-white p-5">
+        <div className="space-y-2.5 border-t border-[var(--border-subtle)] bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           {spots.length > 0 && (
             <button
               type="button"

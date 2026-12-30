@@ -437,8 +437,6 @@ export function SpotPage() {
             <div className="mt-2">
               <a
                 href={buildReportSpotUrl(spot)}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--ink-muted)] hover:text-[var(--accent-primary)]"
               >
                 <Flag className="h-3 w-3" />

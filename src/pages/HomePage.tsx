@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
   Scale,
+  SlidersHorizontal,
   Sparkles,
   Stamp,
   X,
@@ -72,6 +73,7 @@ import { HeroSection } from '@/components/hero/HeroSection';
 import { HighlightsSection } from '@/components/highlights/HighlightsSection';
 import { PhotoCard } from '@/components/cards/PhotoCard';
 import { FieldGuideCard } from '@/components/cards/FieldGuideCard';
+import { SuroyFab } from '@/components/ai/SuroyFab';
 import type { BudgetTier, EnrichedLaagSpot, SpotCategory } from '@/types/spot';
 
 // Client-only lazy load so Node SSR prerendering never evaluates maplibre-gl or worker imports
@@ -177,6 +179,7 @@ export function HomePage() {
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [laagListOpen, setLaagListOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [passportOpen, setPassportOpen] = useState(false);
   const [posterState, setPosterState] = useState<{
@@ -349,6 +352,16 @@ export function HomePage() {
     filters.category !== 'all' ||
     filters.budget !== 'all' ||
     filters.query.trim().length > 0;
+
+  const activeFilterCount =
+    (filters.zone !== 'all' ? 1 : 0) +
+    (filters.bestTime !== 'all' ? 1 : 0) +
+    (filters.vibe !== 'all' ? 1 : 0) +
+    (filters.transpo !== 'all' ? 1 : 0) +
+    (filters.category !== 'all' ? 1 : 0) +
+    (filters.budget !== 'all' ? 1 : 0) +
+    (filters.query.trim().length > 0 ? 1 : 0) +
+    (sortMode !== 'default' ? 1 : 0);
 
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -541,120 +554,74 @@ export function HomePage() {
         <section
           id="directory"
           aria-label="Cebu directory"
-          className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10"
+          className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-8 lg:p-10"
         >
           <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                Directory · Option A Local Matcher
+              <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--ink-muted)] uppercase">
+                Cebu Directory · {enrichedSpots.length} curated spots
                 {cebuWeather
-                  ? ` · Metro ${cebuWeather.temperatureC}°C, ${cebuWeather.rainChancePct}% rain`
+                  ? ` · ${cebuWeather.temperatureC}°C, ${cebuWeather.rainChancePct}% rain`
                   : ''}
               </p>
               <h2 className="mt-1 font-serif text-3xl text-[var(--ink-primary)] sm:text-4xl">
-                {matchedSpots.length} spot{matchedSpots.length === 1 ? '' : 's'} matched
+                {matchedSpots.length} spot{matchedSpots.length === 1 ? '' : 's'} to explore
               </h2>
               {nextHoliday && (
-                <p className="mt-2 inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--accent-primary)]">
+                <p className="mt-1.5 inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--accent-primary)]">
                   <Calendar className="h-3.5 w-3.5" />
                   Next PH holiday: {nextHoliday.name} ({nextHoliday.date})
                 </p>
               )}
             </div>
 
+            {/* Primary actions: calm, focused, easy to scan */}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setSortMode((prev) => (prev === 'now' ? 'default' : 'now'))}
-                aria-pressed={sortMode === 'now'}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
-                  sortMode === 'now'
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
-                    : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Best right now ({TIME_SLOT_LABELS[currentSlot]})
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleNearMe}
-                disabled={locating}
-                aria-pressed={sortMode === 'near'}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
-                  sortMode === 'near'
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
-                    : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
-                }`}
-              >
-                <LocateFixed className="h-3.5 w-3.5" />
-                {locating
-                  ? 'Locating...'
-                  : origin
-                    ? `Nearest to ${origin.label}`
-                    : 'Near me'}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRollSidequest}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
-              >
-                <Dices className="h-3.5 w-3.5" />
-                Roll a sidequest
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setAiOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-primary)] bg-[var(--accent-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary)] transition hover:bg-[var(--accent-primary)] hover:text-white cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)] cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                AI Planner
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPassportOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
-              >
-                <Stamp className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                Passport ({visitedSet.size}/{enrichedSpots.length})
+                Plan with Migo (AI)
               </button>
 
               <button
                 type="button"
                 onClick={() => setLaagListOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
               >
                 <Bookmark className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                Laag List ({savedIds.length})
+                Saved ({savedIds.length})
               </button>
 
               <button
                 type="button"
-                onClick={() => setCompareOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                onClick={() => setFiltersExpanded((prev) => !prev)}
+                aria-expanded={filtersExpanded}
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition cursor-pointer ${
+                  filtersExpanded || activeFilterCount > 0
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                    : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+                }`}
               >
-                <Scale className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                Compare ({compareIds.length}/2)
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Filters &amp; Tools
+                {activeFilterCount > 0 && (
+                  <span className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1.5 font-mono text-[10px] font-semibold text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => setBisayaOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
-              >
-                <Languages className="h-3.5 w-3.5" />
-                Pocket Bisaya
-              </button>
-
-              {hasActiveFilters && (
+              {(hasActiveFilters || sortMode !== 'default') && (
                 <button
                   type="button"
-                  onClick={() => setFilters(DEFAULT_FILTERS)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-muted)] transition hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  onClick={() => {
+                    setFilters(DEFAULT_FILTERS);
+                    setSortMode('default');
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-muted)] transition hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset
@@ -663,64 +630,161 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Zone indexable links strip */}
-          <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          {/* Zone links: single horizontal swipeable rail on mobile, wrapped on desktop */}
+          <div className="no-scrollbar mt-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 snap-x md:flex-wrap md:overflow-visible">
             {ALL_ZONE_SLUGS.map((zSlug) => (
               <Link
                 key={zSlug}
                 to={`/zone/${zSlug}`}
-                className="rounded-full border border-[var(--border-subtle)] bg-white px-3 py-1 font-mono text-[10px] text-[var(--ink-muted)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+                className="shrink-0 snap-start rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 font-mono text-[11px] text-[var(--ink-muted)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
               >
                 {ZONE_PAGE_META[zSlug].title}
               </Link>
             ))}
           </div>
 
-          {/* Budget quick-filter strip */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by budget">
-              <button
-                type="button"
-                onClick={() => handleFilterChange({ budget: 'all' })}
-                aria-pressed={filters.budget === 'all'}
-                className={`rounded-full px-3 py-1 font-mono text-[11px] transition cursor-pointer ${
-                  filters.budget === 'all'
-                    ? 'bg-[var(--ink-primary)] text-white'
-                    : 'bg-white text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                All budgets
-              </button>
-              {BUDGET_KEYS.map((tier) => (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() =>
-                    handleFilterChange({ budget: filters.budget === tier ? 'all' : tier })
-                  }
-                  aria-pressed={filters.budget === tier}
-                  className={`rounded-full px-3 py-1 font-mono text-[11px] transition cursor-pointer ${
-                    filters.budget === tier
-                      ? 'bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
-                      : 'bg-white text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                  }`}
-                >
-                  {BUDGET_LABELS[tier]}
-                </button>
-              ))}
-            </div>
+          {/* Progressive disclosure: secondary filters, sort modes & trip tools */}
+          {filtersExpanded && (
+            <div className="mt-4 space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5">
+              <div>
+                <p className="mb-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-[var(--ink-muted)] uppercase">
+                  Budget
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by budget">
+                  <button
+                    type="button"
+                    onClick={() => handleFilterChange({ budget: 'all' })}
+                    aria-pressed={filters.budget === 'all'}
+                    className={`min-h-[38px] rounded-full px-3.5 py-1.5 font-mono text-[11px] transition cursor-pointer ${
+                      filters.budget === 'all'
+                        ? 'bg-[var(--ink-primary)] text-white'
+                        : 'bg-[var(--bg-frame)] text-[var(--ink-primary)] hover:bg-[var(--border-subtle)]'
+                    }`}
+                  >
+                    All budgets
+                  </button>
+                  {BUDGET_KEYS.map((tier) => (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() =>
+                        handleFilterChange({ budget: filters.budget === tier ? 'all' : tier })
+                      }
+                      aria-pressed={filters.budget === tier}
+                      className={`min-h-[38px] rounded-full px-3.5 py-1.5 font-mono text-[11px] transition cursor-pointer ${
+                        filters.budget === tier
+                          ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-frame)] text-[var(--ink-primary)] hover:bg-[var(--border-subtle)]'
+                      }`}
+                    >
+                      {BUDGET_LABELS[tier]}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            {locationError && (
-              <p className="text-xs text-[var(--accent-sun)]">{locationError}</p>
-            )}
-          </div>
+              <div className="border-t border-[var(--border-subtle)]/70 pt-4">
+                <p className="mb-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-[var(--ink-muted)] uppercase">
+                  Sort &amp; Trip Tools
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSortMode((prev) => (prev === 'now' ? 'default' : 'now'))}
+                    aria-pressed={sortMode === 'now'}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                      sortMode === 'now'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Best right now ({TIME_SLOT_LABELS[currentSlot]})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleNearMe}
+                    disabled={locating}
+                    aria-pressed={sortMode === 'near'}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                      sortMode === 'near'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+                    }`}
+                  >
+                    <LocateFixed className="h-3.5 w-3.5" />
+                    {locating
+                      ? 'Finding location...'
+                      : origin
+                        ? `Nearest to ${origin.label}`
+                        : 'Sort by nearest'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleRollSidequest}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                  >
+                    <Dices className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                    Surprise me
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPassportOpen(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                  >
+                    <Stamp className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                    Visited Stamps ({visitedSet.size}/{enrichedSpots.length})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCompareOpen(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                  >
+                    <Scale className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                    Compare spots ({compareIds.length}/2)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setBisayaOpen(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                  >
+                    <Languages className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                    Local Phrases
+                  </button>
+                </div>
+              </div>
+
+              {locationError && (
+                <p className="text-xs text-[var(--accent-sun)]">{locationError}</p>
+              )}
+            </div>
+          )}
 
           {matchedSpots.length === 0 ? (
-            <p className="py-12 text-center text-sm text-[var(--ink-muted)]">
-              No Cebu spots matched that filter combo yet. Try resetting a filter
-              or searching a broader keyword like <em>beach</em>, <em>sunset</em>,
-              or <em>Busay</em>.
-            </p>
+            <div className="my-8 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-white px-6 py-12 text-center">
+              <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                No Cebu spots match those filters yet.
+              </p>
+              <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
+                Try clearing a filter or searching a broader term like beach, sunset, or Busay.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilters(DEFAULT_FILTERS);
+                  setSortMode('default');
+                }}
+                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)] cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Clear all filters
+              </button>
+            </div>
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {matchedSpots.map((spot, idx) => {
@@ -893,7 +957,7 @@ export function HomePage() {
                   className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
                 >
                   <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" />
-                  AI Sidequest Assistant
+                  AI Assistant (Migo)
                 </button>
                 <button
                   type="button"
@@ -929,8 +993,6 @@ export function HomePage() {
                 </button>
                 <a
                   href={suggestSpotUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   onClick={() => setMenuOpen(false)}
                   className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)]"
                 >
@@ -1059,6 +1121,8 @@ export function HomePage() {
           />
         </Suspense>
       )}
+
+      <SuroyFab onClick={() => setAiOpen(true)} hidden={aiOpen || Boolean(selectedSpot)} />
     </div>
   );
 }

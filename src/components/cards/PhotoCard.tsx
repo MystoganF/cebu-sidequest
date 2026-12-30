@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Bookmark,
   BookmarkCheck,
-  Mountain,
   Scale,
 } from 'lucide-react';
 import type { ResolvedSpotImage } from '@/data/enrichedSpots';
@@ -53,7 +52,7 @@ export function PhotoCard({
       tabIndex={0}
       role="button"
       aria-label={`Open details for ${spot.name}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition hover:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 cursor-pointer"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition hover:border-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40 cursor-pointer"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-frame)]">
         <img
@@ -65,12 +64,12 @@ export function PhotoCard({
         />
 
         {distanceKm !== undefined && (
-          <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[10px] font-medium text-white backdrop-blur-xs">
+          <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 font-mono text-[10px] font-medium text-white backdrop-blur-xs">
             {formatDistanceKm(distanceKm)} away
           </span>
         )}
 
-        <div className="absolute right-3 top-3 flex items-center gap-1.5">
+        <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
           <button
             type="button"
             onClick={(e) => {
@@ -79,14 +78,14 @@ export function PhotoCard({
             }}
             aria-label={isCompared ? `Remove ${spot.name} from compare` : `Compare ${spot.name}`}
             aria-pressed={isCompared}
-            title="Quick compare"
-            className={`flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition cursor-pointer ${
+            title="Compare spot"
+            className={`flex h-10 w-10 items-center justify-center rounded-full shadow-xs backdrop-blur-md transition cursor-pointer ${
               isCompared
                 ? 'bg-[var(--accent-primary)] text-white'
-                : 'bg-white/88 text-[var(--ink-primary)] hover:bg-white'
+                : 'bg-white/92 text-[var(--ink-primary)] hover:bg-white'
             }`}
           >
-            <Scale className="h-3.5 w-3.5" />
+            <Scale className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -94,28 +93,28 @@ export function PhotoCard({
               e.stopPropagation();
               onToggleSave(spot.id);
             }}
-            aria-label={isSaved ? `Remove ${spot.name} from Laag List` : `Save ${spot.name} to Laag List`}
+            aria-label={isSaved ? `Remove ${spot.name} from Saved Trip List` : `Save ${spot.name} to Saved Trip List`}
             aria-pressed={isSaved}
-            title={isSaved ? 'Saved in Laag List' : 'Save to Laag List'}
-            className={`flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition cursor-pointer ${
+            title={isSaved ? 'Saved' : 'Save spot'}
+            className={`flex h-10 w-10 items-center justify-center rounded-full shadow-xs backdrop-blur-md transition cursor-pointer ${
               isSaved
                 ? 'bg-[var(--ink-primary)] text-white'
-                : 'bg-white/88 text-[var(--ink-primary)] hover:bg-white'
+                : 'bg-white/92 text-[var(--ink-primary)] hover:bg-white'
             }`}
           >
             {isSaved ? (
-              <BookmarkCheck className="h-3.5 w-3.5" />
+              <BookmarkCheck className="h-4 w-4" />
             ) : (
-              <Bookmark className="h-3.5 w-3.5" />
+              <Bookmark className="h-4 w-4" />
             )}
           </button>
         </div>
       </div>
 
       <div className="flex flex-1 flex-col justify-between p-4">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-mono text-[10px] tracking-[0.08em] text-[var(--accent-primary)] uppercase">
+            <p className="truncate font-mono text-[10px] tracking-[0.06em] text-[var(--accent-primary)] uppercase">
               {ZONE_LABELS[spot.zone]} · {spot.municipality}
             </p>
             {spot.status !== 'active' && (
@@ -124,30 +123,21 @@ export function PhotoCard({
               </span>
             )}
           </div>
-          <h3 className="mt-1 text-base font-semibold text-[var(--ink-primary)]">
+          <h3 className="mt-1 text-base font-semibold leading-snug text-[var(--ink-primary)]">
             {spot.name}
           </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
             {spot.highlights[0]}
           </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)]/70 pt-3 font-mono text-[10px] text-[var(--ink-muted)]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span>{BUDGET_LABELS[spot.budgetTier]}</span>
-            <span>·</span>
-            <span>{TRANSPO_LABELS[spot.transpoAccess[0]]}</span>
-            {spot.elevationM !== undefined && (
-              <>
-                <span>·</span>
-                <span className="inline-flex items-center gap-0.5">
-                  <Mountain className="h-3 w-3" />
-                  {spot.elevationM} m
-                </span>
-              </>
-            )}
-          </div>
-          <span className="uppercase">Verified {spot.lastVerified}</span>
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)]/70 pt-3 font-mono text-[10px] text-[var(--ink-primary)]">
+          <span className="rounded-full bg-[var(--bg-frame)] px-2.5 py-0.5">
+            {BUDGET_LABELS[spot.budgetTier]}
+          </span>
+          <span className="rounded-full bg-[var(--bg-frame)] px-2.5 py-0.5">
+            {TRANSPO_LABELS[spot.transpoAccess[0]]}
+          </span>
         </div>
       </div>
     </article>

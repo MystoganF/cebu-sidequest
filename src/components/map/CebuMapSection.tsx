@@ -327,6 +327,12 @@ export function CebuMapSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="#directory"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-1.5 font-mono text-[10px] font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] md:hidden"
+          >
+            Jump to list
+          </a>
           <div
             className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-white p-0.5"
             role="group"
@@ -374,7 +380,7 @@ export function CebuMapSection({
       </div>
 
       {/* Map canvas */}
-      <div className="relative mt-4 h-[430px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#dde6e3] sm:h-[500px]">
+      <div className="relative mt-4 h-[56dvh] min-h-[340px] max-h-[500px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#dde6e3] sm:h-[500px]">
         {mapError ? (
           <div className="flex h-full flex-col items-center justify-center p-6 text-center text-sm text-[var(--ink-muted)]">
             <AlertTriangle className="h-7 w-7 text-[var(--accent-sun)]" />
@@ -398,7 +404,7 @@ export function CebuMapSection({
           {origin && (
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-[#c2410c]" />
-              Origin
+              Start
             </span>
           )}
         </div>
@@ -466,7 +472,7 @@ export function CebuMapSection({
               <button
                 type="button"
                 onClick={() => onOpenDetails(activeSpot)}
-                className="flex-1 rounded-xl bg-[var(--ink-primary)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)] cursor-pointer"
+                className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[var(--ink-primary)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)] cursor-pointer"
               >
                 Open details
               </button>
@@ -475,20 +481,20 @@ export function CebuMapSection({
                 onClick={() => onToggleSave(activeSpot.id)}
                 aria-label={
                   savedSet.has(activeSpot.id)
-                    ? `Remove ${activeSpot.name} from Laag List`
-                    : `Save ${activeSpot.name} to Laag List`
+                    ? `Remove ${activeSpot.name} from Saved Trip List`
+                    : `Save ${activeSpot.name} to Saved Trip List`
                 }
                 aria-pressed={savedSet.has(activeSpot.id)}
-                className={`flex h-8.5 w-8.5 items-center justify-center rounded-xl border transition cursor-pointer ${
+                className={`flex h-11 w-11 items-center justify-center rounded-xl border transition cursor-pointer ${
                   savedSet.has(activeSpot.id)
                     ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-white'
                     : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
                 }`}
               >
                 {savedSet.has(activeSpot.id) ? (
-                  <BookmarkCheck className="h-3.5 w-3.5" />
+                  <BookmarkCheck className="h-4 w-4" />
                 ) : (
-                  <Bookmark className="h-3.5 w-3.5" />
+                  <Bookmark className="h-4 w-4" />
                 )}
               </button>
               <a
@@ -496,18 +502,18 @@ export function CebuMapSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Navigate to ${activeSpot.name} in Waze`}
-                className="flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
               >
-                <Navigation className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                <Navigation className="h-4 w-4 text-[var(--accent-primary)]" />
               </a>
               <a
                 href={activeSpot.googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Open ${activeSpot.name} on Google Maps`}
-                className="flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
               >
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-4 w-4" />
               </a>
             </div>
           </div>

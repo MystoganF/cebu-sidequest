@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import {
   Compass,
-  ExternalLink,
   Mail,
   Plus,
   ShieldCheck,
@@ -13,7 +12,6 @@ import {
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import {
   CONTACT_EMAIL,
-  GITHUB_ISSUES_URL,
   SITE_NAME,
 } from '@/config/site';
 import { buildSuggestSpotUrl } from '@/lib/sidequest/reportLinks';
@@ -63,7 +61,7 @@ export function AboutPage() {
             <Link to="/contact" className="text-[var(--accent-primary)] underline">
               Contact page
             </Link>{' '}
-            or submit an issue on GitHub. Community updates keep this guide accurate for everyone exploring Cebu.
+            by email. Community updates keep this guide accurate for everyone exploring Cebu.
           </p>
         </div>
       </article>
@@ -121,24 +119,21 @@ export function ContactPage() {
             <div className="mt-2 flex flex-col gap-2">
               <a
                 href={suggestUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)]"
               >
                 <Plus className="h-4 w-4 text-[var(--accent-primary)]" />
-                Suggest a new Cebu spot
-                <ExternalLink className="h-3 w-3" />
+                Email a new Cebu spot suggestion
               </a>
-              <a
-                href={GITHUB_ISSUES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)]"
+              <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                Opens your email app with a short template for the spot name, town, Google Maps link, and road tips.
+              </p>
+              <Link
+                to="/about"
+                className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-primary)] hover:underline"
               >
-                <Compass className="h-4 w-4 text-[var(--accent-primary)]" />
-                Browse / report issues on GitHub
-                <ExternalLink className="h-3 w-3" />
-              </a>
+                <Compass className="h-3.5 w-3.5" />
+                How we verify spots &amp; updates
+              </Link>
             </div>
           </div>
         </div>

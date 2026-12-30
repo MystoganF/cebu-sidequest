@@ -46,14 +46,14 @@ export function GuidesIndexPage() {
           Concrete route planning, bus vs. motorcycle notes, ferry port comparisons, and weather-aware pacing grounded in our 50 curated Cebu stops.
         </p>
 
-        <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter guides">
+        <div className="no-scrollbar mt-5 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 snap-x md:flex-wrap md:overflow-visible" role="group" aria-label="Filter guides">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
               aria-pressed={selectedCategory === cat}
-              className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] transition cursor-pointer ${
+              className={`shrink-0 snap-start rounded-full px-3.5 py-2 font-mono text-[11px] transition cursor-pointer ${
                 selectedCategory === cat
                   ? 'bg-[var(--ink-primary)] text-white'
                   : 'border border-[var(--border-subtle)] bg-white text-[var(--ink-muted)] hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]'

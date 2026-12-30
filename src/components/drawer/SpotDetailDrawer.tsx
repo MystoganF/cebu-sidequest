@@ -187,18 +187,19 @@ export function SpotDetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-end bg-black/45 backdrop-blur-xs md:items-stretch"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="spot-drawer-title"
     >
       <aside
-        className="flex h-full w-full max-w-xl flex-col bg-[var(--bg-surface)] shadow-2xl"
+        className="flex h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] bg-[var(--bg-surface)] shadow-2xl md:h-full md:rounded-none"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border-subtle)] md:hidden" aria-hidden="true" />
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto overscroll-contain">
           {/* Header visual */}
           <div className="relative h-60 w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0f2b27] to-[#1d544c] sm:h-68">
             {resolved && failedImgSrc !== resolved.src ? (
@@ -660,8 +661,6 @@ export function SpotDetailDrawer({
             <div className="flex justify-end">
               <a
                 href={buildReportSpotUrl(spot)}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--ink-muted)] transition hover:text-[var(--accent-primary)]"
               >
                 <Flag className="h-3 w-3" />
@@ -672,7 +671,7 @@ export function SpotDetailDrawer({
         </div>
 
         {/* Sticky bottom navigation CTA bar */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-white px-5 py-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-white px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={() => onToggleSave(spot.id)}

@@ -74,12 +74,12 @@ export function ZonePage() {
   return (
     <SiteLayout>
       {/* Zone Switcher Pills */}
-      <nav aria-label="Cebu zones" className="mb-5 flex flex-wrap gap-1.5">
+      <nav aria-label="Cebu zones" className="no-scrollbar mb-5 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 snap-x md:flex-wrap md:overflow-visible">
         {ALL_ZONE_SLUGS.map((zSlug) => (
           <Link
             key={zSlug}
             to={`/zone/${zSlug}`}
-            className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] transition ${
+            className={`shrink-0 snap-start rounded-full px-3.5 py-2 font-mono text-[11px] transition ${
               zSlug === meta.slug
                 ? 'bg-[var(--ink-primary)] text-white'
                 : 'border border-[var(--border-subtle)] bg-white text-[var(--ink-muted)] hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]'

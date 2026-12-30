@@ -160,22 +160,23 @@ export function SidequestPassportDrawer({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-end justify-end bg-black/45 backdrop-blur-xs md:items-stretch"
         onClick={onClose}
         role="dialog"
         aria-modal="true"
         aria-labelledby="passport-title"
       >
         <aside
-          className="flex h-full w-full max-w-md flex-col bg-[var(--bg-surface)] shadow-2xl"
+          className="flex h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[var(--bg-surface)] shadow-2xl md:h-full md:rounded-none"
           onClick={(e) => e.stopPropagation()}
         >
+          <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border-subtle)] md:hidden" aria-hidden="true" />
           {/* Header */}
-          <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-white px-6 py-5">
+          <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-white px-6 py-4">
             <div>
               <p className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.1em] text-[var(--accent-primary)] uppercase">
                 <Stamp className="h-3.5 w-3.5" />
-                Local Progress
+                Visited Stamps
               </p>
               <h2
                 id="passport-title"
@@ -363,7 +364,7 @@ export function SidequestPassportDrawer({
           </div>
 
           {/* Footer backup & reset */}
-          <div className="space-y-2.5 border-t border-[var(--border-subtle)] bg-white p-5">
+          <div className="space-y-2.5 border-t border-[var(--border-subtle)] bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <input
               ref={fileInputRef}
               type="file"

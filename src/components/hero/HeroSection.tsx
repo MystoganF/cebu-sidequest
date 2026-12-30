@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Bike,
-  ChevronDown,
   Clock,
   Compass,
   MapPin,
@@ -9,6 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { HeroSlide } from '@/data/spots/heroSlides';
+import { FilterDropdown } from './FilterDropdown';
 import {
   BEST_TIME_LABELS,
   TRANSPO_LABELS,
@@ -41,6 +41,28 @@ const TIME_KEYS = Object.keys(BEST_TIME_LABELS) as BestTime[];
 const VIBE_KEYS = Object.keys(VIBE_LABELS) as SpotVibe[];
 const TRANSPO_KEYS = Object.keys(TRANSPO_LABELS) as TranspoAccess[];
 
+type OpenDropdownKey = 'zone' | 'time' | 'vibe' | 'transpo' | null;
+
+const ZONE_OPTIONS = [
+  { value: 'all' as const, label: 'All of Cebu' },
+  ...ZONE_KEYS.map((zone) => ({ value: zone, label: ZONE_LABELS[zone] })),
+];
+
+const TIME_OPTIONS = [
+  { value: 'all' as const, label: 'Any window' },
+  ...TIME_KEYS.map((time) => ({ value: time, label: BEST_TIME_LABELS[time] })),
+];
+
+const VIBE_OPTIONS = [
+  { value: 'all' as const, label: 'Any vibe' },
+  ...VIBE_KEYS.map((vibe) => ({ value: vibe, label: VIBE_LABELS[vibe] })),
+];
+
+const TRANSPO_OPTIONS = [
+  { value: 'all' as const, label: 'Any access' },
+  ...TRANSPO_KEYS.map((mode) => ({ value: mode, label: TRANSPO_LABELS[mode] })),
+];
+
 export function HeroSection({
   slides,
   categoryRows,
@@ -52,6 +74,11 @@ export function HeroSection({
   onOpenSpot,
 }: HeroSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [openDropdown, setOpenDropdown] = useState<OpenDropdownKey>(null);
+
+  const toggleDropdown = (key: Exclude<OpenDropdownKey, null>) => {
+    setOpenDropdown((prev) => (prev === key ? null : key));
+  };
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -184,112 +211,63 @@ export function HeroSection({
       </div>
 
       {/* Bottom frosted-glass Option A filter dock */}
-      <div className="relative z-10 border-t border-white/25 bg-white/15 px-4 py-3.5 backdrop-blur-xl sm:px-6 lg:px-8">
+      <div className="relative z-20 border-t border-white/25 bg-white/15 px-4 py-3.5 backdrop-blur-xl sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(4,minmax(0,1fr))_auto] md:items-center md:gap-0">
-          {/* Zone */}
-          <label className="relative flex flex-col gap-0.5 md:pr-5 md:border-r md:border-white/20">
-            <span className="text-[11px] font-medium text-white/75">Zone</span>
-            <div className="relative flex items-center">
-              <select
-                value={filters.zone}
-                onChange={(e) =>
-                  onFilterChange({ zone: e.target.value as CebuZone | 'all' })
-                }
-                className="w-full appearance-none bg-transparent pr-6 text-sm font-semibold text-white focus:outline-none cursor-pointer"
-              >
-                <option value="all" className="bg-white text-[#111c1a]">
-                  All of Cebu
-                </option>
-                {ZONE_KEYS.map((zone) => (
-                  <option key={zone} value={zone} className="bg-white text-[#111c1a]">
-                    {ZONE_LABELS[zone]}
-                  </option>
-                ))}
-              </select>
-              <MapPin className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-white/80" />
-            </div>
-          </label>
+          <FilterDropdown
+            label="Zone"
+            value={filters.zone}
+            options={ZONE_OPTIONS}
+            icon={<MapPin className="h-3.5 w-3.5" />}
+            open={openDropdown === 'zone'}
+            onToggle={() => toggleDropdown('zone')}
+            onClose={() => setOpenDropdown(null)}
+            onChange={(zone) => onFilterChange({ zone })}
+            className="md:border-r md:border-white/20 md:pr-5"
+          />
 
-          {/* Best time */}
-          <label className="relative flex flex-col gap-0.5 md:px-5 md:border-r md:border-white/20">
-            <span className="text-[11px] font-medium text-white/75">Best time</span>
-            <div className="relative flex items-center">
-              <select
-                value={filters.bestTime}
-                onChange={(e) =>
-                  onFilterChange({ bestTime: e.target.value as BestTime | 'all' })
-                }
-                className="w-full appearance-none bg-transparent pr-6 text-sm font-semibold text-white focus:outline-none cursor-pointer"
-              >
-                <option value="all" className="bg-white text-[#111c1a]">
-                  Anytime
-                </option>
-                {TIME_KEYS.map((time) => (
-                  <option key={time} value={time} className="bg-white text-[#111c1a]">
-                    {BEST_TIME_LABELS[time]}
-                  </option>
-                ))}
-              </select>
-              <Clock className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-white/80" />
-            </div>
-          </label>
+          <FilterDropdown
+            label="Best time"
+            value={filters.bestTime}
+            options={TIME_OPTIONS}
+            icon={<Clock className="h-3.5 w-3.5" />}
+            open={openDropdown === 'time'}
+            onToggle={() => toggleDropdown('time')}
+            onClose={() => setOpenDropdown(null)}
+            onChange={(bestTime) => onFilterChange({ bestTime })}
+            className="md:border-r md:border-white/20 md:px-5"
+          />
 
-          {/* Vibe */}
-          <label className="relative flex flex-col gap-0.5 md:px-5 md:border-r md:border-white/20">
-            <span className="text-[11px] font-medium text-white/75">Vibe</span>
-            <div className="relative flex items-center">
-              <select
-                value={filters.vibe}
-                onChange={(e) =>
-                  onFilterChange({ vibe: e.target.value as SpotVibe | 'all' })
-                }
-                className="w-full appearance-none bg-transparent pr-6 text-sm font-semibold text-white focus:outline-none cursor-pointer"
-              >
-                <option value="all" className="bg-white text-[#111c1a]">
-                  Any vibe
-                </option>
-                {VIBE_KEYS.map((vibe) => (
-                  <option key={vibe} value={vibe} className="bg-white text-[#111c1a]">
-                    {VIBE_LABELS[vibe]}
-                  </option>
-                ))}
-              </select>
-              <Sparkles className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-white/80" />
-            </div>
-          </label>
+          <FilterDropdown
+            label="Vibe"
+            value={filters.vibe}
+            options={VIBE_OPTIONS}
+            icon={<Sparkles className="h-3.5 w-3.5" />}
+            open={openDropdown === 'vibe'}
+            onToggle={() => toggleDropdown('vibe')}
+            onClose={() => setOpenDropdown(null)}
+            onChange={(vibe) => onFilterChange({ vibe })}
+            className="md:border-r md:border-white/20 md:px-5"
+          />
 
-          {/* Transport */}
-          <label className="relative flex flex-col gap-0.5 md:px-5">
-            <span className="text-[11px] font-medium text-white/75">Transpo</span>
-            <div className="relative flex items-center">
-              <select
-                value={filters.transpo}
-                onChange={(e) =>
-                  onFilterChange({ transpo: e.target.value as TranspoAccess | 'all' })
-                }
-                className="w-full appearance-none bg-transparent pr-6 text-sm font-semibold text-white focus:outline-none cursor-pointer"
-              >
-                <option value="all" className="bg-white text-[#111c1a]">
-                  Any access
-                </option>
-                {TRANSPO_KEYS.map((mode) => (
-                  <option key={mode} value={mode} className="bg-white text-[#111c1a]">
-                    {TRANSPO_LABELS[mode]}
-                  </option>
-                ))}
-              </select>
-              {filters.transpo === 'all' ? (
-                <ChevronDown className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-white/80" />
-              ) : (
-                <Bike className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-white/80" />
-              )}
-            </div>
-          </label>
+          <FilterDropdown
+            label="Transpo"
+            value={filters.transpo}
+            options={TRANSPO_OPTIONS}
+            icon={<Bike className="h-3.5 w-3.5" />}
+            open={openDropdown === 'transpo'}
+            onToggle={() => toggleDropdown('transpo')}
+            onClose={() => setOpenDropdown(null)}
+            onChange={(transpo) => onFilterChange({ transpo })}
+            className="md:px-5"
+          />
 
           {/* CTA */}
           <button
             type="button"
-            onClick={onApply}
+            onClick={() => {
+              setOpenDropdown(null);
+              onApply();
+            }}
             className="col-span-2 mt-1 rounded-xl bg-white px-7 py-3.5 text-sm font-semibold text-[var(--ink-primary)] shadow-sm transition hover:bg-[#eef3f1] md:col-span-1 md:ml-4 md:mt-0 whitespace-nowrap cursor-pointer"
           >
             Find my sidequest
