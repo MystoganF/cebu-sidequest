@@ -41,5 +41,5 @@ export const SITE_DESCRIPTION =
 export function buildCanonicalUrl(pathname: string): string {
   const clean = pathname.startsWith('/') ? pathname : `/${pathname}`;
   if (clean === '/') return `${SITE_URL}/`;
-  return `${SITE_URL}${clean.replace(/\/+$/, '')}`;
+  return `${SITE_URL}${clean.replace(/\/+$/, '')}/`;
 }

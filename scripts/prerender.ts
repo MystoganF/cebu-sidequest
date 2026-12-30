@@ -65,7 +65,7 @@ function escapeXml(raw: string): string {
 
 function buildCanonical(routePath: string): string {
   if (routePath === '/') return `${SITE_URL}/`;
-  return `${SITE_URL}${routePath.replace(/\/+$/, '')}`;
+  return `${SITE_URL}${routePath.replace(/\/+$/, '')}/`;
 }
 
 function buildRoutes(ssr: SsrModule): RouteSpec[] {
