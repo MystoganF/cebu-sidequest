@@ -14,12 +14,15 @@ import {
   ExternalLink,
   Flag,
   Fuel,
+  Image as ImageIcon,
   MapPin,
   Moon,
   Mountain,
   Navigation,
   Pill,
+  Route,
   Scale,
+  Stamp,
   Stethoscope,
   Store,
   Sunrise,
@@ -40,6 +43,11 @@ import {
   VIBE_LABELS,
   ZONE_LABELS,
 } from '@/lib/matcher';
+import type { OriginSelection } from '@/lib/routing/originPresets';
+import {
+  formatDurationMin,
+  type RouteEstimate,
+} from '@/lib/routing/routeClient';
 import { getSolarSummary } from '@/lib/solar/sun';
 import { fetchSpotWeather, type SpotWeather } from '@/lib/weather/openMeteo';
 import { TextWithGlossary } from '@/components/common/TermTooltip';
@@ -48,10 +56,17 @@ import type { EnrichedLaagSpot, EssentialKind, WeatherFit } from '@/types/spot';
 
 interface SpotDetailDrawerProps {
   spot: EnrichedLaagSpot | null;
+  origin: OriginSelection | null;
+  routeEstimate: RouteEstimate | null;
+  routeLoading: boolean;
   isSaved: boolean;
   isCompared: boolean;
+  isVisited: boolean;
   onToggleSave: (spotId: string) => void;
   onToggleCompare: (spotId: string) => void;
+  onToggleVisited: (spotId: string) => void;
+  onOpenPoster: (spot: EnrichedLaagSpot) => void;
+  onJumpToMap: () => void;
   onClose: () => void;
 }
 
@@ -87,10 +102,17 @@ interface WeatherState {
 
 export function SpotDetailDrawer({
   spot,
+  origin,
+  routeEstimate,
+  routeLoading,
   isSaved,
   isCompared,
+  isVisited,
   onToggleSave,
   onToggleCompare,
+  onToggleVisited,
+  onOpenPoster,
+  onJumpToMap,
   onClose,
 }: SpotDetailDrawerProps) {
   const [weatherState, setWeatherState] = useState<WeatherState>({
@@ -324,6 +346,60 @@ export function SpotDetailDrawer({
                 </p>
               </div>
             </div>
+
+            {/* Route estimate bar */}
+            <section className="rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                  <Route className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  {origin ? `Route from ${origin.label}` : 'Travel Estimate'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onJumpToMap();
+                  }}
+                  className="font-mono text-[10px] font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
+                >
+                  {origin ? 'View on map' : 'Set origin'}
+                </button>
+              </div>
+
+              {!origin ? (
+                <p className="mt-2 text-xs text-[var(--ink-muted)]">
+                  Pick a starting hub, search an address, or use GPS in the map section to see estimated distance and drive time.
+                </p>
+              ) : routeLoading ? (
+                <p className="mt-2 text-xs text-[var(--ink-muted)]">
+                  Calculating route from {origin.label}...
+                </p>
+              ) : routeEstimate ? (
+                <div className="mt-2.5 space-y-1.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-serif text-2xl text-[var(--ink-primary)]">
+                      {routeEstimate.distanceKm.toFixed(1)} km · ~{formatDurationMin(routeEstimate.durationMin)}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[9px] uppercase ${
+                        routeEstimate.source === 'openrouteservice'
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                          : 'bg-orange-100 text-orange-900'
+                      }`}
+                    >
+                      {routeEstimate.source === 'openrouteservice'
+                        ? 'OpenRouteService'
+                        : 'Haversine fallback'}
+                    </span>
+                  </div>
+                  <ul className="space-y-0.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                    {routeEstimate.disclaimers.map((note) => (
+                      <li key={note}>• {note}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </section>
 
             {/* Category / Vibe / Best Time tags */}
             <div className="flex flex-wrap gap-1.5">
@@ -627,6 +703,31 @@ export function SpotDetailDrawer({
             }`}
           >
             <Scale className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleVisited(spot.id)}
+            aria-label={isVisited ? `Remove visited stamp for ${spot.name}` : `Mark ${spot.name} as visited`}
+            aria-pressed={isVisited}
+            title={isVisited ? 'Stamped in Passport' : 'Mark visited in Passport'}
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition cursor-pointer ${
+              isVisited
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+            }`}
+          >
+            <Stamp className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenPoster(spot)}
+            aria-label={`Create Sidequest Poster for ${spot.name}`}
+            title="Export Sidequest Poster"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+          >
+            <ImageIcon className="h-4 w-4" />
           </button>
 
           {mapsHref && (

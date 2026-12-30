@@ -1,0 +1,3 @@
+# Copy to public/ads.txt (or let scripts/prerender.ts emit dist/ads.txt when VITE_ADSENSE_CLIENT_ID is set)
+# Replace pub-XXXXXXXXXXXXXXXX with your approved Google AdSense publisher ID (no "ca-" prefix).
+google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

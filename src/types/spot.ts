@@ -108,6 +108,21 @@ export const LaagSpotSchema = z.object({
   commonsFile: z.string().optional(),
   status: SpotStatusSchema,
   lastVerified: z.string().regex(/^\d{4}-\d{2}$/),
+  // Optional future affiliate link fields (unused until real partner URLs are added)
+  bookingUrl: z
+    .string()
+    .refine(
+      (val) => {
+        try {
+          return new URL(val).protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'bookingUrl must be a valid https URL' }
+    )
+    .optional(),
+  affiliateLabel: z.string().min(2).max(60).optional(),
 });
 
 export const WikiImageEntrySchema = z.object({

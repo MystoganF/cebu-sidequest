@@ -1,254 +1,120 @@
-# Cebu Sidequest — Full Project Plan & Technical Spec
+# cebu-sidequest — Execution Plan & Pending Tasks
 
-**Version:** 1.0 (Locked Specification)  
-**Date:** December 2026  
-**Target Audience:** Locals, domestic travelers from other provinces, and international visitors  
-**Core Concept:** A fast, editorial, frontend-first repository of Cebu *laaganan* / hangout spots—solving what Google Maps and TikTok saves don't with structured Cebu-specific filtering (commute vs. motor/car access, budget tier, weather & marine safety, golden hour, road notes, and verified dates), paired with a hybrid local + conversational AI matcher.
-
----
-
-## 1. Brand Identity & Visual System
-
-**Brand Name:** Cebu Sidequest (`cebu-sidequest`)  
-**Inspiration:** BC Trail editorial layout (pale gray-mint outer frame, rounded inner containers, full-bleed serif hero, frosted-glass bottom filter dock, staggered 3-card highlights carousel, zero baked-in text on photos).
-
-### Typography
-* **Display Serif (Hero & Spot Titles):** `Instrument Serif` or `Newsreader`
-* **UI Sans (Filters, Body, Cards):** `Plus Jakarta Sans`
-* **Utility Mono (Coordinates, Elevation, `VERIFIED` Stamps):** `JetBrains Mono`
-
-### Color Tokens (`src/index.css`)
-```css
-:root {
-  --bg-frame: #e6ece9;        /* Pale gray-mint outer shell */
-  --bg-surface: #f8faf9;      /* Main canvas */
-  --bg-card: #ffffff;         /* Elevated cards & drawers */
-  --ink-primary: #111c1a;     /* Deep charcoal-pine text */
-  --ink-muted: #52635f;       /* Metadata & secondary copy */
-  --border-subtle: #d4dfda;   /* Crisp 1px structural hairlines */
-  --accent-primary: #0f766e;  /* Coastal Teal (CTAs, active pills, map pins) */
-  --accent-soft: #ccfbf1;     /* Subtle active chip fill */
-  --accent-sun: #c2410c;      /* Sunset / golden-hour / weather advisory */
-}
-```
-
-### Core UI Sections
-* **Hero Section → Option A Smart Filter:** Full-bleed Cebu backdrop carousel (Osmeña Peak, Bantayan Aerial, Kawasan Falls, TOPS Lookout), live category counts on the left, subtle **"Best right now"** ambient cue, rotating preview thumbnail bottom-right, and frosted-glass bottom dock (`Zone` · `Best Time` · `Vibe` · `Transpo / Group` + **Find my sidequest**).
-* **Highlights Section → Unified Search + Option B AI Bar:** Bottom-left capsule input (`Search spots or ask AI... →`) paired with the staggered 3-card portrait carousel of featured Cebu spots on the right.
-* **Directory Cards (Two Variants):**
-  * **Photo Card:** Used for homepage highlights and any spot with a local or resolved Wikimedia Commons / Wikipedia image.
-  * **Field-Guide Card (No Photo Needed):** Clean minimalist card with zone color accent, **Lucide React** category icon, coordinates (`10.36°N`), budget/transpo pills, `VERIFIED YYYY-MM` badge, and a **"View Photos on Google Maps"** deep link inside the detail drawer.
+## Ground Rules (Read First)
+1. **Audit before editing:** Inspect `package.json` (especially `maplibre-gl`, `react`, `vite` versions), `tsconfig*.json`, `vercel.json`, and the full `src/` tree before making changes. Do NOT guess filenames—adapt tasks to the actual repo structure.
+2. **Preserve existing architecture & design tokens:** Keep CSS Modules / existing design variables (`--border-subtle`, `--ink-muted`, etc.), clean minimalist UI, `lucide-react` icons only (no raw emojis), custom confirmation modals (never native `alert()`/`confirm()`), and skeleton loading states.
+3. **Security & modularity:** Keep business logic modular, validate all inputs, prevent XSS (no unsafe HTML injection), keep API keys strictly server-side (never `VITE_`-prefixed), and minimize unnecessary dependencies.
+4. **Verify after every phase:** Run `npm run lint` and `npm run build`, fix all errors and warnings before moving to the next phase, and summarize changed files at each checkpoint.
+5. **AdSense feature-flag rule:** Keep ALL Google AdSense code inert/disabled when `VITE_ADSENSE_CLIENT_ID` is unset so the `.vercel.app` preview stays completely clean until a custom root domain is live and approved. Do NOT hardcode fake publisher IDs in active `<script>` tags.
 
 ---
 
-## 2. Tech Stack & Repository Architecture
+## Phase 1 — Fix Remaining Build & Lint Issues (Blocking)
+Current state: `tsc -b` passes with 0 errors (`OriginPicker.tsx` warning is cleared and `reportLinks.ts` is in place). One lint warning and one Vite/Rolldown build error remain in `src/components/map/CebuMapSection.tsx`.
 
-* **Frontend:** React + Vite + TypeScript + Tailwind CSS + **Lucide React**
-* **Validation:** **Zod** (build-time validation for spot datasets & passport backup imports)
-* **Mapping:** **MapLibre GL JS** + **OpenFreeMap** vector tiles (`Positron` / `Liberty` styles — free, zero API key, configure Vite worker with `setWorkerUrl`)
-* **Offline Solar Math:** `suncalc` (`Asia/Manila` / `utcOffset: 480`)
-* **Poster Capture:** `modern-screenshot` (`domToPng` / `domToBlob`)
-* **Hosting & Serverless:** **Vercel** (static SPA + two thin `api/` serverless routes)
-* **Zero-Database Persistence:** `localStorage` + shareable URL query strings (`?zone=busay-tch&vibe=sunset&budget=budget`) + pre-filled Google Form / GitHub Issue template for community submissions & closed-spot reports.
-
-### Folder Layout
-```text
-cebu-sidequest/
-├── api/
-│   ├── ai.ts                     # Option B Gemini proxy (rate-limited, JSON-ID grounded, model fallback)
-│   └── route.ts                  # OpenRouteService proxy (key hidden, validated, Haversine fallback)
-├── public/
-│   └── images/
-│       ├── hero/                 # hero-01-osmena-peak.webp ... hero-04-tops-city-view.webp
-│       └── highlights/           # spot-virgin-island.webp ... spot-cebu-night.webp
-├── scripts/
-│   ├── convertImages.ts          # Sharp script: raw JPG/PNG -> optimized WebP
-│   ├── syncWikiImages.ts         # Wikimedia / Wikipedia image URLs + CC attribution metadata
-│   ├── syncElevation.ts          # Open-Meteo batched 90m elevation -> src/data/elevation.json
-│   ├── syncEssentials.ts         # Overpass (private.coffee) nearby gas/ATM/pharmacy pins
-│   └── syncHolidays.ts           # Nager.Date v4 (PH 2027) + Proclamation 1427 lunar notes
-├── src/
-│   ├── types/
-│   │   └── spot.ts               # Zod schema + inferred TypeScript types
-│   ├── data/
-│   │   ├── spots/                # metroCebu.ts, busayTch.ts, mactan.ts, southCebu.ts,
-│   │   │                         # northCebu.ts, westCebu.ts, islands.ts, index.ts
-│   │   ├── bisayaPhrases.ts      # 5–6 polite survival phrases + local transport term glossary
-│   │   ├── wikiImages.json
-│   │   ├── elevation.json
-│   │   ├── essentials.json
-│   │   └── holidays.json
-│   ├── lib/
-│   │   ├── matcher/              # Option A pre-normalized index & weighted scoring engine
-│   │   ├── weather/              # Grid-cached Open-Meteo Weather + Marine client (30-min TTL)
-│   │   ├── solar/                # Offline suncalc golden-hour & moon helpers
-│   │   ├── routing/              # Debounced Photon origin search + /api/route client + Haversine fallback
-│   │   └── sidequest/
-│   │       ├── rollSidequest.ts  # Weather-, time-, and filter-aware random spot picker
-│   │       ├── contextSort.ts    # "Right Now" ranking & opt-in Haversine distance sort
-│   │       └── passportStorage.ts# localStorage stamp log + Zod-validated Base64/JSON backup
-│   └── components/
-│       ├── hero/                 # Full-bleed carousel, category counters, preview card, frosted dock
-│       ├── highlights/           # Capsule AI/search bar + staggered 3-card spotlight carousel
-│       ├── cards/                # PhotoCard.tsx & FieldGuideCard.tsx
-│       ├── drawer/               # Spot detail drawer (weather, suncalc, essentials, Maps/Waze links)
-│       ├── map/                  # MapLibre GL + OpenFreeMap interactive view
-│       ├── poster/               # SidequestPosterModal.tsx (9:16 & 4:5 PNG card builder)
-│       ├── passport/             # SidequestPassport.tsx (7-zone stamp tracker & backup code modal)
-│       ├── compare/              # QuickCompareDrawer.tsx (2-spot side-by-side tie-breaker)
-│       └── common/               # TermTooltip.tsx (tap/hover glossary pills + pocket Bisaya popover)
-├── vercel.json                   # Security headers + SPA rewrites
-└── package.json
-```
+- [x] Check installed `maplibre-gl` version and inspect `node_modules/maplibre-gl/dist/` for the exact worker filename.
+  - **If v6.x:** Replace the broken `maplibre-gl-csp-worker.js?url` import with:
+    ```ts
+    import * as maplibregl from 'maplibre-gl';
+    import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+    maplibregl.setWorkerUrl(workerUrl);
+    ```
+    Verify Vite bundles the sibling `maplibre-gl-shared.mjs` chunk properly; if `optimizeDeps` breaks dev mode, exclude `maplibre-gl` in `vite.config.ts`.
+  - **If v5.x or worker is inlined:** Update the import to match the existing file in `dist/` (or remove `setWorkerUrl` if unnecessary) and confirm vector tiles load without worker errors.
+- [x] Fix the `oxlint` `react(set-state-in-effect)` warning in `CebuMapSection.tsx` (around line 149) by wrapping `setMapError(...)` in `queueMicrotask(() => { ... })` or moving fallback detection out of the synchronous effect path.
+- [~] Smoke-test `npm run preview` to confirm OpenFreeMap tiles, pins, and origin picker render cleanly in the production bundle (HTTP 200 verified for `/`, entry JS, and worker JS; headless WebGL/external tile check unavailable in sandbox).
+- [x] **Gate:** `npm run lint` → 0 errors, 0 warnings. `npm run build` → green.
 
 ---
 
-## 3. Data Schema (`src/types/spot.ts`)
+## Phase 2 — Complete Core Features
+Inspect what is already scaffolded before building so nothing is duplicated.
 
-```ts
-import { z } from 'zod';
-
-export const CebuZoneSchema = z.enum([
-  'metro-cebu',
-  'busay-tch',
-  'mactan',
-  'south',
-  'north',
-  'west',
-  'islands',
-]);
-
-export const LaagSpotSchema = z.object({
-  id: z.string().regex(/^[a-z0-9-]+$/),
-  name: z.string().min(2),
-  zone: CebuZoneSchema,
-  municipality: z.string().min(2),
-  categories: z.array(
-    z.enum(['cafe', 'beach', 'mountain', 'viewpoint', 'heritage', 'food-trip', 'nature', 'nightlife', 'activity'])
-  ).min(1),
-  vibes: z.array(
-    z.enum(['chill', 'scenic', 'romantic', 'adventurous', 'aesthetic', 'crowded-lively', 'quiet'])
-  ).min(1),
-  groupFit: z.array(z.enum(['solo', 'couple', 'barkada', 'family'])).min(1),
-  budgetTier: z.enum(['free', 'budget', 'mid', 'splurge']),
-  budgetNote: z.string().min(2),
-  transpoAccess: z.array(
-    z.enum(['commute-easy', 'commute-transfer', 'motorcycle-friendly', 'car-recommended', 'boat-needed'])
-  ).min(1),
-  roadNote: z.string().optional(),
-  bestTime: z.array(z.enum(['sunrise', 'morning', 'afternoon', 'sunset', 'night', 'anytime'])).min(1),
-  durationRange: z.string(),
-  weatherFit: z.enum(['rain-friendly', 'best-dry', 'mixed']),
-  coords: z.object({
-    lat: z.number().min(9.3).max(11.6),   // Cebu province bounds guard
-    lng: z.number().min(123.2).max(124.7),
-  }),
-  googleMapsUrl: z.string().url(),
-  highlights: z.array(z.string()).min(1),
-  practicalTips: z.array(z.string()).min(1),
-  // Image resolution priority: localImage -> wikiImages.json -> Field-Guide Card
-  localImage: z.string().optional(),
-  photoCredit: z.string().optional(),
-  wikiTitle: z.string().optional(),
-  commonsFile: z.string().optional(),
-  status: z.enum(['active', 'temporarily-closed', 'needs-recheck']),
-  lastVerified: z.string().regex(/^\d{4}-\d{2}$/),
-});
-
-export type CebuZone = z.infer<typeof CebuZoneSchema>;
-export type LaagSpot = z.infer<typeof LaagSpotSchema>;
-```
+- [x] **AI Trip / Sidequest Assistant (`/api/ai` Vercel Serverless Function + UI):**
+  - Read `GEMINI_API_KEY` and optional `GEMINI_MODEL` strictly on the server (default model: `gemini-3.5-flash-lite` — do NOT use `gemini-3.8-flash`, deprecated `gemini-2.5-*`, or shut down `gemini-2.0-flash`).
+  - Constrain prompts strictly to Cebu spot recommendations / itineraries grounded in the repo's curated spot dataset (reduce hallucinations & token waste).
+  - Add strict input schema validation (max prompt length, allowed fields), request timeout, origin check, safe rate-limiting / friendly HTTP 429 fallback UI, and clear error states with skeleton loading.
+  - Ensure any returned markdown/text is rendered safely (no raw HTML injection).
+- [x] **Sidequest Poster (Shareable Export Card):**
+  - Build/finish the shareable itinerary or spot poster component (clean editorial layout, spot summary, budget/zone badge, subtle site watermark) using the existing export library (`modern-screenshot`).
+  - Handle CORS-safe image loading for exported images and provide clear loading/error feedback + mobile download/share support.
+- [x] **Sidequest Passport (Local Progress & Stamps):**
+  - Store visited/saved spots, zone completion stamps, and progress badges in `localStorage` with versioned schema validation and safe `try/catch` fallbacks.
+  - Add JSON export/import (or safe reset) protected by a **custom confirmation modal** (no `window.confirm`).
+  - Keep Passport strictly additive and lightweight with `lucide-react` icons.
 
 ---
 
-## 4. Hybrid AI Architecture (Option A + Option B)
+## Phase 3 — SEO & Crawlable Architecture (Required for AdSense Approval)
+Pure client-side SPAs get rejected for "Low Value Content" when all text sits behind modals/drawers. Make real content crawlable as static HTML.
 
-1. **Option A — Smart Local Matcher (100% Frontend, Always-On):**
-   * Pre-normalized search strings, guided filter chips, and weighted scoring over `allSpots`.
-   * Zero API cost, zero key exposure, instant on slow PH mobile data, offline-friendly, never hallucinates fake spots.
-   * Serves as the automatic fallback if `/api/ai` is unavailable or rate-limited.
-2. **Option B — Thin Serverless AI Proxy (`api/ai.ts`):**
-   * `POST`-only endpoint enforcing max prompt length (`300` chars) and lightweight per-IP rate limiting.
-   * Pre-filters `allSpots` using Option A keyword extraction and sends only the top ~15–20 candidate spots (`id`, `name`, `zone`, `vibes`, `budgetTier`, `transpoAccess`, `bestTime`, `roadNote`) to keep tokens low and prevent hallucinations.
-   * Requires strict structured JSON output: `{ reply: string, recommendedIds: string[], routeTip?: string }` so the UI renders real clickable **Photo / Field-Guide Cards**.
-   * Matches the visitor's prompt language (English, Tagalog, or Cebuano) automatically.
-   * **Safe Fallback Chain:** Avoid rotating multiple free keys from the same provider to bypass quotas. Instead use: *Primary Gemini model → Lighter Gemini model → Optional OpenRouter `:free` backup env var → Normalized prompt cache → Option A local matcher.*
-
----
-
-## 5. Photo & External API Integrations
-
-### Image Strategy
-* **Homepage (Curated Local WebP):** Your downloaded 4 hero shots (`16:9`, ~150–250 KB) and 8–9 highlight shots (`4:5`, ~60–120 KB) converted to `.webp` in `public/images/`, with photographer names and license links in `photoCredit` and the Credits modal.
-* **Directory Spots (Wikimedia Commons / Wikipedia API):** Build-time sync script (`scripts/syncWikiImages.ts`) queries `prop=pageimages` or `prop=imageinfo` with a compliant `User-Agent`, strips HTML from `extmetadata.Artist` before rendering to prevent XSS, respects rate limits (~350 ms delay), and writes `src/data/wikiImages.json`. Missing entries cleanly render the **Field-Guide Card** + **View Photos on Google Maps** link.
-
-### APIs & Libraries Matrix
-
-| Layer | Service / Library | Where It Runs | Caching, Limits & Guardrails |
-| :--- | :--- | :--- | :--- |
-| **Weather & Rain** | **Open-Meteo Weather API** | Client (direct GET) | `localStorage` ~30 min TTL keyed by rounded lat/lng grid. Free non-commercial tier (600/min, 10K/day, CC BY 4.0 credit). |
-| **Sea & Waves** | **Open-Meteo Marine API** | Client (direct GET) | Same tier/cache. Wave height, swell period/direction, ocean temp for island/coastal spots. |
-| **Terrain Elevation** | **Open-Meteo Elevation API** | Build-time (`syncElevation.ts`) | Batched up to 100 coords/call into `src/data/elevation.json` (90 m DEM). Zero runtime calls. |
-| **Golden Hour & Moon** | **`suncalc`** | Client (offline npm) | Exact sunrise, golden hour, sunset, dusk, and moon phase in `Asia/Manila`. Zero cost. |
-| **Nearby Essentials** | **Overpass API** (`overpass.private.coffee`) | Build-time (`syncEssentials.ts`) | Descriptive `User-Agent`; saves nearby gas/ATM/pharmacy pins into `src/data/essentials.json`. OSM ODbL credit required. |
-| **PH Long Weekends** | **Nager.Date v4** (`nagerholidays.com/api/v4/Holidays/PH/2027`) | Build-time (`syncHolidays.ts`) | Cached in `src/data/holidays.json`. Cross-check against Proclamation No. 1427 for lunar Eid dates. |
-| **Origin Autocomplete** | **Photon** (`photon.komoot.io`) | Client (debounced 300–400 ms) | Biased to Cebu coords; falls back to zone presets if fair-use demo instance throttles. |
-| **Drive Time & Routes** | **OpenRouteService** | Vercel proxy (`api/route.ts`) | Key hidden server-side; Cebu bounds validation; 2,000/day free cap; falls back instantly to Haversine straight-line distance. Display ferry/steep-climb disclaimers. |
-| **Weather Safety Link** | **PAGASA** (`pagasa.dost.gov.ph`) | Static external link | Shown inside coastal/mountain advisories whenever Open-Meteo flags heavy rain or high waves. |
+- [x] **Centralized Site Config (`src/config/site.ts`):**
+  - Single source of truth for `SITE_NAME`, `SITE_URL` (driven by `import.meta.env.VITE_SITE_URL`, defaulting cleanly for previews), `CONTACT_EMAIL` (placeholder constant ready for `keansaligue@gmail.com` or a future custom domain email), `GITHUB_ISSUES_URL`, and `ADSENSE_CLIENT_ID` (`import.meta.env.VITE_ADSENSE_CLIENT_ID`, kept inert until Phase 4).
+- [x] **Real Client + Static Routes:**
+  - Add clean URL routing using **`react-router`** (NOT `react-router-dom`; resolved `7.18.8`) while keeping interactive drawer UX snappy on `/`, gating `CebuMapSection` behind a client-only `React.lazy` + hydrated mount guard, and deferring `localStorage` reads until after mount for clean React 19 hydration:
+    - `/` — Main explorer (map, highlights, directory)
+    - `/zone/:slug` — Dedicated landing page for each Cebu zone (intro copy, transit tips, budget overview, spot cards)
+    - `/spot/:slug` — Dedicated indexable spot page (full notes, road conditions, commute/access guide, verified date, nearby spots, map link)
+    - `/guides` and `/guides/:slug` — Long-form editorial travel guides index & article pages
+    - `/about` — Who runs `cebu-sidequest`, editorial mission, and how `VERIFIED YYYY-MM` road/budget notes are checked
+    - `/contact` — Working contact email (from `site.ts`), spot correction/suggestion links, and expected response timeframe
+    - `/privacy-policy` — Explicit disclosures for `localStorage` (Passport), Open-Meteo, OpenFreeMap, AI endpoint data handling, **Google AdSense / third-party vendor cookies (including DoubleClick DART cookie notice and opt-out links such as Google Ads Settings / AboutAds)**
+    - `/terms` — Lightweight terms of use + disclaimer that road conditions, ferry schedules, and fees can change
+    - `*` — Clean 404 page with navigation back to `/`
+  - Add a **consistent semantic header & footer** linking to Zones, Guides, About, Contact, Privacy Policy, and Terms on every page. Ensure one `<h1>` per page with clean heading hierarchy.
+- [x] **Original Editorial Guides Content (High-Signal, Not Filler):**
+  - Created 12 original Cebu guides in `src/data/guides/` with concrete commute/fare notes, realistic budgets, safety/road notes, and internal links to real `/spot/:slug` and `/zone/:slug` pages.
+  - Flagged specific fares, schedules, and fees needing owner fact-checking inside each guide's `verifyTodos` (`TODO: verify`) metadata.
+- [x] **Build-Time Static HTML Prerendering + Sitemap + Robots:**
+  - Added `scripts/prerender.ts` (`vite build --ssr` + React 19 `renderToString` via `StaticRouter`) outputting real static HTML files (unique `<title>`, `<meta name="description">`, Open Graph tags, canonical URL, visible body HTML inside `#root`, and JSON-LD `WebSite` / `TouristAttraction` / `Article`) for every route + `dist/404.html`.
+  - Generates `dist/sitemap.xml` dynamically from real zones, spots, guides, and trust pages (excluding 404/API routes; driven by `VITE_SITE_URL`).
+  - Added `public/robots.txt` + dynamic `dist/robots.txt` allowing `Googlebot` and `Mediapartners-Google`, leaving JS/CSS/images unblocked, referencing `${SITE_URL}/sitemap.xml`.
+  - Updated `vercel.json` (`cleanUrls: true`, `trailingSlash: false`, security headers, no catch-all swallowing static files or `/api/*`).
+  - Pre-launch AdSense readiness noted in `README.md`: June 2026 `$0` identity verification (legal name matching gov ID, 45-day window) and TCF v2.3 certified CMP for EEA/UK/CH personalized ads.
 
 ---
 
-## 6. Signature "Sidequest" Features (Zero-Backend)
-
-1. **Exportable Sidequest Poster (`SidequestPosterModal.tsx`):** Turns a saved day-trip list into a `9:16` (IG Story) or `4:5` (GC/feed) PNG using `modern-screenshot` (`domToPng` / `domToBlob`). Strictly uses local `/public/images/` thumbnails or pure typography/SVG contours so third-party CORS never taints the canvas.
-2. **Sidequest Passport (`SidequestPassport.tsx`):** Tracks visited spots across all 7 zones in `localStorage` (*e.g., "Busay/TCH · 4/9 cleared"*), unlocks minimalist zone stamps, and includes a **Zod-validated Base64/JSON Backup Code** export/import.
-3. **"Roll a Sidequest" (`rollSidequest.ts`):** Weather-, time-, and filter-aware randomizer reusing already-cached Open-Meteo + `suncalc` data so it skips muddy ridges in rain and daytime hikes at night.
-4. **Spot-vs-Spot Quick Compare (`QuickCompareDrawer.tsx`):** Side-by-side 2-spot drawer comparing budget tier, drive time, transpo access, rain-friendliness, road note, and golden hour to break group-chat ties.
-5. **Local Decoder Tooltips & Pocket Bisaya Bar (`TermTooltip.tsx` + `bisayaPhrases.ts`):** Accessible tap/focus tooltips explaining *habal-habal*, *pakyaw*, jeepney codes, and ferry cutoffs, plus 5–6 polite survival phrases for non-Cebuanos.
-6. **Ambient "Right Now" Cue & Opt-In "Near Me" Sort (`contextSort.ts`):** Ranks spots matching the current `Asia/Manila` hour, golden-hour window, and rain chance. Browser Geolocation is requested **only** when the user taps *Near Me* and calculated locally via Haversine.
-
----
-
-## 7. Attribution & Legal Checklist
-
-Place a clean **Credits & Data Sources** modal/footer link crediting:
-* **Wikimedia Commons / Wikipedia** (CC BY / CC BY-SA author, license name, license URL, modification notice)
-* **Open-Meteo** (CC BY 4.0)
-* **OpenStreetMap / Overpass** (ODbL)
-* **OpenFreeMap / MapLibre** (automatic map attribution control)
-* **OpenRouteService**
+## Phase 4 — AdSense Integration (Gated & Policy-Safe)
+- [x] **Conditional AdSense Loader:**
+  - Inject the `pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=...` tag in `index.html` (via `csq-adsense-html` `transformIndexHtml` plugin in `vite.config.ts`) **ONLY** when `VITE_ADSENSE_CLIENT_ID` matches `/^ca-pub-\d{10,20}$/` at build time.
+- [x] **StrictMode- & SPA-Safe `<AdSlot />` (`src/components/common/AdSlot.tsx`):**
+  - Returns `null` if `ADSENSE_CLIENT_ID` or `slotId` is missing (zero empty boxes or console errors on preview deploys).
+  - Guards `(window.adsbygoogle = window.adsbygoogle || []).push({})` with `useRef(false)` AND checks `data-adsbygoogle-status` to avoid React StrictMode double-push and SPA remount errors.
+  - Includes a subtle `Advertisement` label, responsive container styling matching site tokens, and a reserved `min-height` to prevent Cumulative Layout Shift (CLS).
+  - Handles ad-blockers silently inside `try/catch`; SSR-safe.
+- [x] **Safe Placement Rules (No Accidental Clicks):**
+  - Allowed placements: `/` between `HighlightsSection` and `CebuMapSection` (`homeMid`), `/` directory grid single slot after card #12 when `matchedSpots.length >= 12` (`directory`), end of `/guides/:slug` articles (`guide`), and `/zone/:slug` + `/spot/:slug` below main editorial content (`detail`).
+  - **Forbidden placements:** Never inside drawers (`SpotDetailDrawer`, `LaagListDrawer`, `AiAssistantDrawer`, `SidequestPassportDrawer`), never overlapping `CebuMapSection` controls, never on `/about`, `/contact`, `/privacy-policy`, `/terms`, or `404.html`.
+- [x] **`ads.txt` Readiness:**
+  - Created `public/ads.txt.example` and conditionally emit `dist/ads.txt` inside `scripts/prerender.ts` when `VITE_ADSENSE_CLIENT_ID` passes validation (`ca-pub-XXXX` → `google.com, pub-XXXX, DIRECT, f08c47fec0942fa0`). Documented format & dry-run test in `README.md`.
+- [x] **Optional Affiliate Slot Architecture (Non-Intrusive):**
+  - Added optional metadata fields (`bookingUrl?`, `affiliateLabel?`) to `src/types/spot.ts` and `src/data/guides/types.ts`, plus `isSafeHttpsUrl` in `src/lib/seo/safeUrl.ts` for future Klook/Agoda/12Go links (`rel="sponsored noopener noreferrer"` + disclosure). Zero fake affiliate URLs added.
 
 ---
 
-## 8. Phased Build Roadmap
-
-### Phase 1 — Visual Shell, Zero-Key Data & Instant Context
-* Initialize **React + Vite + TypeScript + Tailwind CSS + Lucide React + Zod + `suncalc` + `modern-screenshot`**.
-* Convert downloaded homepage images to `.webp` inside `public/images/`.
-* Build BC Trail-inspired **Hero** (Option A dock + "Best right now" pill) and **Highlights Carousel** (unified search / AI capsule bar).
-* Seed ~40–60 starter spots across all 7 zones (`metroCebu.ts`, `busayTch.ts`, `mactan.ts`, `southCebu.ts`, `northCebu.ts`, `westCebu.ts`, `islands.ts`).
-* Wire all 4 build-time scripts (`syncWikiImages`, `syncElevation`, `syncEssentials`, `syncHolidays`).
-* Ship **Open-Meteo Weather + Marine**, `suncalc`, **Photo / Field-Guide Cards**, **"Roll a Sidequest"**, and **Local Decoder Tooltips + Pocket Bisaya Bar**.
-
-### Phase 2 — Map, Routing & Tie-Breakers
-* Add filter-synced **MapLibre GL + OpenFreeMap** interactive map.
-* Wire **Photon** debounced origin search + **`/api/route`** OpenRouteService proxy (with Haversine fallback) + opt-in **"Near Me"** distance sort.
-* Ship `localStorage` **Laag List** with shareable URL query strings and **Spot-vs-Spot Quick Compare** drawer.
-* Add **Suggest / Report Closed Spot** links.
-
-### Phase 3 — Conversational AI & Shareable Layer
-* Deploy **`/api/ai`** (Option B Gemini proxy with model fallback, optional OpenRouter fallback, prompt caching, strict JSON-ID grounding, and Option A fallback).
-* Ship **Exportable Sidequest Poster** (`9:16` / `4:5` PNG download & clipboard copy).
-* Ship **Sidequest Passport** (7-zone stamp progress + Zod-validated backup code).
-* Expand spot entries across all 7 Cebu zones beyond the initial launch set.
+## Phase 5 — Performance, Security & Final Polish
+- [x] **Fix SSR / Date-Time Hydration Caveats:**
+  - Gated `nextHoliday` (`getManilaDateIso()`) behind `hydrated` in `src/pages/HomePage.tsx` (matching `currentSlot`).
+  - Replaced module-level `new Date().getFullYear()` in `src/components/layout/SiteLayout.tsx` with a pinned default year updated via `useEffect` + `queueMicrotask` after mount.
+  - Audited all SSR-reachable route pages; confirmed `sun.ts` remains strictly client-only (inside `SpotDetailDrawer`).
+- [x] **Fix Large Bundle Warning (`> 500 kB`) Without Breaking SSR:**
+  - Kept route pages synchronous/eager so `renderToString` prerendering retains full body HTML inside `#root`.
+  - Lazy-loaded `CebuMapSection` and all 8 client-only drawers/modals (`SpotDetailDrawer`, `LaagListDrawer`, `QuickCompareDrawer`, `PocketBisayaModal`, `CreditsModal`, `AiAssistantDrawer`, `SidequestPosterModal`, `SidequestPassportDrawer`) via `React.lazy` + `Suspense`.
+  - Configured Vite 8 Rolldown `codeSplitting` groups (`vendor-react`, `data-spots`).
+- [x] **Security & Headers (`vercel.json`):**
+  - Kept `cleanUrls: true`, `trailingSlash: false`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and `Permissions-Policy`.
+  - Added scoped `Content-Security-Policy-Report-Only` covering OpenFreeMap, Open-Meteo, Photon, Wikimedia Commons, Google Fonts, MapLibre `blob:` workers, and AdSense domains. Promotion to enforced CSP documented in `README.md`.
+- [x] **Accessibility & UX Audit:**
+  - Verified all drawers/modals support `Escape` close, backdrop close, `role="dialog"` / `aria-modal`, and `aria-label`s on icon-only buttons; added missing dialog attributes + `Escape` handler to the slide-over navigation menu in `HomePage.tsx`.
+  - Confirmed 1 `<h1>` per prerendered route, attribution links on `SpotPage` / `SpotDetailDrawer` / `CreditsModal`, zero native `alert()`/`confirm()`, and responsive layout classes.
+- [x] **Documentation (`README.md`):**
+  - Documented complete env var table, dev/preview/build commands, CSP promotion note, Cloudflare Pages portability (`_headers` + Pages Functions), and Pre-Launch AdSense Submission Checklist.
 
 ---
 
-## 9. Quick-Start Bootstrap Commands
-
-```bash
-npm create vite@latest cebu-sidequest -- --template react-ts
-cd cebu-sidequest
-npm install lucide-react maplibre-gl suncalc zod modern-screenshot
-npm install -D tailwindcss @tailwindcss/vite sharp tsx @types/node
-```
+## Final Verification Gate
+- [x] `npm.cmd run lint` passes with **0 errors, 0 warnings**
+- [x] `npm.cmd run build` passes cleanly (chunk sizes recorded before vs. after code-splitting)
+- [x] Verified generated `dist/sitemap.xml` (75 `<loc>`), `dist/robots.txt`, `dist/404.html` (`noindex,nofollow`), and all 76 prerendered HTML files
+- [x] Verified clean default state (`dist/ads.txt` absent, 0 `adsbygoogle` references)
+- [x] Concise summary of changed files, bundle sizes, and manual steps left before deploying & applying for AdSense

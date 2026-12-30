@@ -12,6 +12,7 @@ import { sanitizeSpotIds } from './laagListStorage';
 const MAX_QUERY_LEN = 120;
 
 export function parseFiltersFromUrl(): MatcherFilters {
+  if (typeof window === 'undefined') return DEFAULT_FILTERS;
   const params = new URLSearchParams(window.location.search);
 
   const zone = CebuZoneSchema.safeParse(params.get('zone'));
@@ -36,6 +37,7 @@ export function parseFiltersFromUrl(): MatcherFilters {
 export function parseSavedIdsFromUrl(
   validIds: ReadonlySet<string>
 ): string[] | null {
+  if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   const rawList = params.get('list');
   if (rawList === null) return null;
@@ -66,6 +68,9 @@ export function buildShareableUrl(
   if (savedIds.length > 0) params.set('list', savedIds.join(','));
 
   const qs = params.toString();
+  if (typeof window === 'undefined') {
+    return qs ? `/?${qs}` : '/';
+  }
   return `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
 }
 
@@ -73,6 +78,7 @@ export function replaceUrlState(
   filters: MatcherFilters,
   savedIds: readonly string[]
 ): void {
+  if (typeof window === 'undefined') return;
   try {
     const nextUrl = buildShareableUrl(filters, savedIds);
     window.history.replaceState(null, '', nextUrl);

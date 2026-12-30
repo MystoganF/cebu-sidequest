@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Bookmark,
   Check,
+  Image as ImageIcon,
   Scale,
   Share2,
   Trash2,
@@ -22,6 +23,7 @@ interface LaagListDrawerProps {
   onRemoveSpot: (spotId: string) => void;
   onClearAll: () => void;
   onCompareTopTwo: () => void;
+  onOpenPoster: () => void;
 }
 
 export function LaagListDrawer({
@@ -34,6 +36,7 @@ export function LaagListDrawer({
   onRemoveSpot,
   onClearAll,
   onCompareTopTwo,
+  onOpenPoster,
 }: LaagListDrawerProps) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -177,6 +180,17 @@ export function LaagListDrawer({
         </div>
 
         <div className="space-y-2.5 border-t border-[var(--border-subtle)] bg-white p-5">
+          {spots.length > 0 && (
+            <button
+              type="button"
+              onClick={onOpenPoster}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+            >
+              <ImageIcon className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              Export itinerary poster
+            </button>
+          )}
+
           {spots.length >= 2 && (
             <button
               type="button"
