@@ -9,7 +9,7 @@ import {
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const MAX_AI_PROMPT_LENGTH = 400;
 export const MAX_AI_BODY_BYTES = 4096;
-export const AI_TIMEOUT_MS = 14000;
+export const AI_TIMEOUT_MS = 16000;
 
 export const AiTimeAvailableSchema = z.enum([
   'quick',
@@ -37,6 +37,16 @@ export const AiSidequestRequestSchema = z.object({
     .optional()
     .default([]),
   rainChancePct: z.number().finite().min(0).max(100).optional(),
+  originLabel: z.string().trim().max(80).optional(),
+  originCoords: z
+    .object({
+      lat: z.number().finite().min(9.0).max(11.8),
+      lng: z.number().finite().min(123.0).max(124.9),
+    })
+    .optional(),
+  localTimeContext: z.string().trim().max(64).optional(),
+  sunsetTime: z.string().trim().max(20).optional(),
+  weatherSummary: z.string().trim().max(100).optional(),
 });
 
 export type AiTimeAvailable = z.infer<typeof AiTimeAvailableSchema>;
@@ -45,14 +55,20 @@ export type AiSidequestRequest = z.infer<typeof AiSidequestRequestSchema>;
 export const AiStopRecommendationSchema = z.object({
   spotId: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().trim().min(2).max(100),
-  reason: z.string().trim().min(4).max(280),
+  reason: z.string().trim().min(4).max(260),
   timingTip: z.string().trim().min(2).max(180),
+  suggestedWindow: z.string().trim().max(60).optional(),
+  stayDuration: z.string().trim().max(40).optional(),
+  localTip: z.string().trim().max(180).optional(),
 });
 
 export const AiSidequestResponseSchema = z.object({
   headline: z.string().trim().min(3).max(120),
-  summary: z.string().trim().min(10).max(480),
+  summary: z.string().trim().min(10).max(380),
   estimatedBudgetNote: z.string().trim().min(2).max(220),
+  estimatedBudgetPhp: z.string().trim().max(100).optional(),
+  bestLeaveTime: z.string().trim().max(60).optional(),
+  driveTip: z.string().trim().max(220).optional(),
   weatherTip: z.string().trim().max(220).optional(),
   stops: z.array(AiStopRecommendationSchema).min(1).max(5),
 });
@@ -75,33 +91,117 @@ export interface CompactSpotSummary {
   municipality: string;
   categories: string[];
   budgetTier: string;
+  budgetNote: string;
   durationRange: string;
   transpo: string;
+  roadNote?: string;
   bestTime: string[];
   weatherFit: string;
   groupFit: string[];
+  elevationM?: number;
   highlight: string;
+  tip?: string;
 }
+
+const GEMINI_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    headline: {
+      type: 'STRING',
+      description: 'Short, specific Cebuano-friend itinerary title (max 7 words, no clichés).',
+    },
+    summary: {
+      type: 'STRING',
+      description: '1 to 2 plain, practical sentences on route flow and pacing.',
+    },
+    bestLeaveTime: {
+      type: 'STRING',
+      description: 'Recommended departure window in Asia/Manila time, e.g. "2:45–3:15 PM".',
+    },
+    estimatedBudgetPhp: {
+      type: 'STRING',
+      description: 'Specific rough PHP range based ONLY on spot notes + clearly labeled rough fuel/cafe estimates, e.g. "PHP 600–1,100 (incl. est. fuel & coffee)".',
+    },
+    estimatedBudgetNote: {
+      type: 'STRING',
+      description: 'Brief 1-line breakdown of fees vs rough fuel/food estimates. Never invent exact ticket prices not in dataset.',
+    },
+    driveTip: {
+      type: 'STRING',
+      description: '1 concise road, parking, fog, hairpin, or night-driving note tailored to how the user is traveling.',
+    },
+    weatherTip: {
+      type: 'STRING',
+      description: 'If live weather was provided, reference it concisely. Otherwise give a brief seasonal/mountain-fog note without claiming today is clear.',
+    },
+    stops: {
+      type: 'ARRAY',
+      description: '2 to 4 stops ordered logically by geography with minimal backtracking.',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          spotId: {
+            type: 'STRING',
+            description: 'Exact spot id from the provided dataset.',
+          },
+          title: {
+            type: 'STRING',
+            description: 'Exact spot name from the dataset.',
+          },
+          suggestedWindow: {
+            type: 'STRING',
+            description: 'Realistic clock window, e.g. "3:45–4:30 PM".',
+          },
+          stayDuration: {
+            type: 'STRING',
+            description: 'Realistic stop duration, e.g. "30–45 min". Keep scenic stops brisk.',
+          },
+          reason: {
+            type: 'STRING',
+            description: '1 concise sentence on why this stop fits the request (no fluff).',
+          },
+          timingTip: {
+            type: 'STRING',
+            description: '1 short timing note (crowd, light direction, or cutoff).',
+          },
+          localTip: {
+            type: 'STRING',
+            description: '1 practical local tip grounded in dataset notes (parking, shoes, stairs, signal, east/west light).',
+          },
+        },
+        required: ['spotId', 'title', 'reason', 'timingTip'],
+      },
+    },
+  },
+  required: ['headline', 'summary', 'estimatedBudgetNote', 'stops'],
+};
 
 export function toCompactSpotCatalog(
   spots: readonly LaagSpot[]
 ): CompactSpotSummary[] {
   return spots
     .filter((spot) => spot.status !== 'temporarily-closed')
-    .map((spot) => ({
-      id: spot.id,
-      name: spot.name,
-      zone: spot.zone,
-      municipality: spot.municipality,
-      categories: [...spot.categories],
-      budgetTier: spot.budgetTier,
-      durationRange: spot.durationRange,
-      transpo: spot.transpoAccess[0] ?? 'commute-transfer',
-      bestTime: [...spot.bestTime],
-      weatherFit: spot.weatherFit,
-      groupFit: [...spot.groupFit],
-      highlight: spot.highlights[0] ?? '',
-    }));
+    .map((spot) => {
+      const enriched = spot as LaagSpot & { elevationM?: number };
+      return {
+        id: spot.id,
+        name: spot.name,
+        zone: spot.zone,
+        municipality: spot.municipality,
+        categories: [...spot.categories],
+        budgetTier: spot.budgetTier,
+        budgetNote: spot.budgetNote,
+        durationRange: spot.durationRange,
+        transpo: spot.transpoAccess.join('/'),
+        ...(spot.roadNote ? { roadNote: spot.roadNote } : {}),
+        bestTime: [...spot.bestTime],
+        weatherFit: spot.weatherFit,
+        groupFit: [...spot.groupFit],
+        ...(enriched.elevationM !== undefined ? { elevationM: enriched.elevationM } : {}),
+        highlight: spot.highlights[0] ?? '',
+        ...(spot.practicalTips[0] ? { tip: spot.practicalTips[0] } : {}),
+      };
+    });
 }
 
 export function selectCandidateSpots(
@@ -128,34 +228,67 @@ export function buildSidequestPrompt(
   candidates: readonly CompactSpotSummary[]
 ): { systemInstruction: string; userPrompt: string } {
   const systemInstruction = [
-    'You are the Cebu Sidequest Trip Assistant.',
-    'Recommend realistic Cebu itineraries ONLY using spot IDs from the provided curated dataset.',
-    'Never invent spot IDs, never claim real-time traffic or exact current ticket prices, and never output HTML or markdown.',
-    'Return strictly valid JSON matching this exact shape:',
-    '{"headline":string,"summary":string,"estimatedBudgetNote":string,"weatherTip":string,"stops":[{"spotId":string,"title":string,"reason":string,"timingTip":string}]}',
-    'Include 2 to 4 stops ordered logically by geography and timing.',
-    'Keep tone concise, practical, and friendly (field-guide style, no emojis).',
-  ].join(' ');
+    'You are Migo, a practical, friendly Cebuano local helping plan realistic Cebu trips.',
+    'Write like a sharp local friend giving concrete field notes—concise, honest, zero brochure fluff, no emojis, no HTML or markdown.',
+    'NEVER use cliché phrases like: "breathtaking", "hidden gem", "cozy evening transition", "nestled", "grand architecture", "unforgettable", "must-visit", "picturesque".',
+    'ONLY recommend spot IDs from the provided curated dataset. NEVER invent spot IDs, ticket prices, or opening hours not present in the dataset.',
+    'Honesty & local geography rules:',
+    '- Only describe weather as "today" if real weather context is provided below. Otherwise give a brief seasonal/mountain-fog note and do NOT claim clear skies today.',
+    '- When sunset is requested, clearly distinguish east-facing ridges/overlooks (Busay, TOPS, Temple of Leah: warm golden hour + Cebu City lights, sun sets behind the ridge) from west-facing sea-horizon sunsets (Moalboal, Aloguinsan, Tuburan, Tabuelan).',
+    '- Infer driving, riding, motorcycle, car, or romantic/couple cues directly from the user request even if dropdown filters stay on "all": order stops with minimal backtracking, add steep/hairpin/fog/night-driving or parking cautions, and keep couple pacing relaxed.',
+    '- Keep scenic stop durations realistic (e.g. 30–45 min lookout stops vs 60–90 min cafes/walks) so half-day plans fit before dark.',
+    '- Give concrete PHP estimate ranges grounded in each spot budget note, clearly marking fuel/food/cafe portions as rough estimates.',
+  ].join('\n');
 
   const catalogLines = candidates
-    .map(
-      (s) =>
-        `${s.id} | ${s.name} | ${s.zone} (${s.municipality}) | ${s.categories.join(',')} | ${s.budgetTier} | ${s.durationRange} | ${s.transpo} | best:${s.bestTime.join(',')} | ${s.weatherFit} | ${s.highlight}`
-    )
+    .map((s) => {
+      const parts = [
+        `${s.id}`,
+        s.name,
+        `${s.zone} (${s.municipality})`,
+        s.categories.join(','),
+        `${s.budgetTier} (${s.budgetNote})`,
+        s.durationRange,
+        s.transpo,
+        `best:${s.bestTime.join(',')}`,
+        s.weatherFit,
+      ];
+      if (s.elevationM !== undefined) parts.push(`${s.elevationM}m`);
+      if (s.roadNote) parts.push(`road:${s.roadNote}`);
+      parts.push(`note:${s.highlight}`);
+      if (s.tip) parts.push(`tip:${s.tip}`);
+      return parts.join(' | ');
+    })
     .join('\n');
 
   const contextParts = [
     `Request: ${request.prompt}`,
-    `Zone preference: ${request.zone}`,
-    `Budget preference: ${request.budget}`,
-    `Group fit: ${request.groupFit}`,
+    `Zone filter: ${request.zone}`,
+    `Budget filter: ${request.budget}`,
+    `Group filter: ${request.groupFit}`,
     `Time available: ${request.timeAvailable}`,
   ];
+  if (request.originLabel) {
+    const coordStr = request.originCoords
+      ? ` (${request.originCoords.lat.toFixed(3)}, ${request.originCoords.lng.toFixed(3)})`
+      : '';
+    contextParts.push(`Starting from: ${request.originLabel}${coordStr}`);
+  }
+  if (request.localTimeContext) {
+    contextParts.push(`Current Manila time: ${request.localTimeContext}`);
+  }
+  if (request.sunsetTime) {
+    contextParts.push(`Approx sunset today: ${request.sunsetTime}`);
+  }
   if (request.savedSpotIds.length > 0) {
     contextParts.push(`Already saved IDs: ${request.savedSpotIds.join(', ')}`);
   }
-  if (request.rainChancePct !== undefined) {
-    contextParts.push(`Current Metro Cebu rain chance: ${Math.round(request.rainChancePct)}%`);
+  if (request.weatherSummary) {
+    contextParts.push(`Live weather (Metro Cebu): ${request.weatherSummary}`);
+  } else if (request.rainChancePct !== undefined) {
+    contextParts.push(`Live rain chance (Metro Cebu): ${Math.round(request.rainChancePct)}%`);
+  } else {
+    contextParts.push('Live weather: not available (do NOT claim today is clear or rainy).');
   }
 
   const userPrompt = `${contextParts.join('\n')}\n\nCurated Cebu spot dataset:\n${catalogLines}`;
@@ -167,7 +300,6 @@ export function isAllowedOrigin(
   hostHeader: string | undefined,
   explicitOrigins: readonly string[] = []
 ): boolean {
-  // Non-browser or same-origin requests without an Origin header are allowed
   if (!originHeader) return true;
 
   let parsedOrigin: URL;
@@ -224,6 +356,9 @@ function sanitizeGroundedResponse(
     headline: raw.headline,
     summary: raw.summary,
     estimatedBudgetNote: raw.estimatedBudgetNote,
+    ...(raw.estimatedBudgetPhp ? { estimatedBudgetPhp: raw.estimatedBudgetPhp } : {}),
+    ...(raw.bestLeaveTime ? { bestLeaveTime: raw.bestLeaveTime } : {}),
+    ...(raw.driveTip ? { driveTip: raw.driveTip } : {}),
     ...(raw.weatherTip ? { weatherTip: raw.weatherTip } : {}),
     stops: validStops,
   };
@@ -291,7 +426,7 @@ export async function runSidequestAi(
       status: 503,
       payload: {
         error:
-          'AI assistant is not configured on this server yet. Use the local matcher or Roll a sidequest instead.',
+          'Migo is not configured on this server yet. Use the directory filters or Surprise me instead.',
       },
     };
   }
@@ -341,9 +476,10 @@ export async function runSidequestAi(
       },
     ],
     generationConfig: {
-      temperature: 0.4,
-      maxOutputTokens: 700,
+      temperature: 0.35,
+      maxOutputTokens: 1400,
       responseMimeType: 'application/json',
+      responseSchema: GEMINI_RESPONSE_SCHEMA,
     },
   });
 

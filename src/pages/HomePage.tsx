@@ -1084,6 +1084,10 @@ export function HomePage() {
             savedIds={savedIds}
             savedSet={savedSet}
             rainChancePct={cebuWeather?.rainChancePct}
+            temperatureC={cebuWeather?.temperatureC}
+            weatherCondition={cebuWeather?.conditionLabel}
+            originLabel={origin?.label}
+            originCoords={origin?.point}
             onClose={() => setAiOpen(false)}
             onOpenSpot={handleOpenSpot}
             onToggleSave={handleToggleSave}

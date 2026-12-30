@@ -3,7 +3,10 @@ import {
   AlertTriangle,
   Bookmark,
   BookmarkCheck,
+  Car,
   Clock,
+  CloudRain,
+  CloudSun,
   Compass,
   Send,
   Sparkles,
@@ -34,6 +37,7 @@ import {
   GROUP_LABELS,
   ZONE_LABELS,
 } from '@/lib/matcher';
+import { getSolarSummary } from '@/lib/solar/sun';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import type {
   BudgetTier,
@@ -47,6 +51,10 @@ interface AiAssistantDrawerProps {
   savedIds: readonly string[];
   savedSet: ReadonlySet<string>;
   rainChancePct?: number;
+  temperatureC?: number;
+  weatherCondition?: string;
+  originLabel?: string;
+  originCoords?: { lat: number; lng: number };
   onClose: () => void;
   onOpenSpot: (spot: EnrichedLaagSpot) => void;
   onToggleSave: (spotId: string) => void;
@@ -56,6 +64,12 @@ const STARTER_PROMPTS = [
   'Chill half-day in Busay & TCH with sunset views and coffee, easy budget.',
   'Rain-friendly Metro Cebu food and heritage route for a Saturday afternoon.',
   'Weekend South Cebu beach and waterfall plan without rushing.',
+] as const;
+
+const FOLLOW_UP_CHIPS = [
+  'Make it cheaper',
+  'Less driving',
+  'Add dinner stop',
 ] as const;
 
 const TIME_OPTIONS: ReadonlyArray<{ value: AiTimeAvailable; label: string }> = [
@@ -68,12 +82,33 @@ const TIME_OPTIONS: ReadonlyArray<{ value: AiTimeAvailable; label: string }> = [
 const ZONE_KEYS = Object.keys(ZONE_LABELS) as CebuZone[];
 const BUDGET_KEYS = Object.keys(BUDGET_LABELS) as BudgetTier[];
 const GROUP_KEYS = Object.keys(GROUP_LABELS) as GroupFit[];
+const CEBU_CENTER = { lat: 10.3157, lng: 123.8854 };
+
+function buildLocalTimeContext(): string {
+  try {
+    return `${new Intl.DateTimeFormat('en-PH', {
+      timeZone: 'Asia/Manila',
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date())} PHT`;
+  } catch {
+    return '';
+  }
+}
 
 export function AiAssistantDrawer({
   open,
   savedIds,
   savedSet,
   rainChancePct,
+  temperatureC,
+  weatherCondition,
+  originLabel,
+  originCoords,
   onClose,
   onOpenSpot,
   onToggleSave,
@@ -98,7 +133,6 @@ export function AiAssistantDrawer({
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
-  // Load saved chat history after mount (SSR-safe)
   useEffect(() => {
     queueMicrotask(() => {
       setMessages(loadSuroyChat());
@@ -143,6 +177,16 @@ export function AiAssistantDrawer({
       return;
     }
 
+    const solarTarget = originCoords ?? CEBU_CENTER;
+    const sunsetTime = getSolarSummary(solarTarget.lat, solarTarget.lng).sunset;
+    const localTimeContext = buildLocalTimeContext();
+    const weatherSummary =
+      weatherCondition && temperatureC !== undefined && rainChancePct !== undefined
+        ? `${weatherCondition}, ${temperatureC}°C, ${Math.round(rainChancePct)}% rain`
+        : rainChancePct !== undefined
+          ? `${Math.round(rainChancePct)}% rain chance`
+          : undefined;
+
     const requestPayload: AiSidequestRequest = {
       prompt: trimmed,
       zone,
@@ -151,6 +195,11 @@ export function AiAssistantDrawer({
       timeAvailable,
       savedSpotIds: savedIds.slice(0, 10),
       ...(rainChancePct !== undefined ? { rainChancePct } : {}),
+      ...(originLabel ? { originLabel } : {}),
+      ...(originCoords ? { originCoords } : {}),
+      ...(localTimeContext ? { localTimeContext } : {}),
+      ...(sunsetTime && sunsetTime !== '—' ? { sunsetTime } : {}),
+      ...(weatherSummary ? { weatherSummary } : {}),
     };
 
     const userMsg: SuroyChatMessage = {
@@ -164,7 +213,6 @@ export function AiAssistantDrawer({
     setErrorState(null);
     setPrompt('');
 
-    // Check local token-saving cache before calling /api/ai
     const cacheKey = buildAiCacheKey(requestPayload);
     const cached = lookupCachedAiPlan(cacheKey);
     if (cached) {
@@ -216,6 +264,15 @@ export function AiAssistantDrawer({
     setErrorState(null);
     setConfirmClearOpen(false);
   };
+
+  const lastUserPrompt = [...messages]
+    .reverse()
+    .find((m) => m.role === 'user')?.prompt;
+  const hasAssistantReply = messages.some((m) => m.role === 'assistant');
+
+  const isRainyWeather =
+    (rainChancePct !== undefined && rainChancePct >= 45) ||
+    /rain|storm|drizzle/i.test(weatherCondition ?? '');
 
   return (
     <>
@@ -273,7 +330,7 @@ export function AiAssistantDrawer({
             </div>
           </div>
 
-          {/* Body: scrollable chat history + composer */}
+          {/* Body: scrollable chat history */}
           <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
             {messages.length === 0 && !loading && (
               <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
@@ -320,6 +377,9 @@ export function AiAssistantDrawer({
               }
 
               const result = msg.data;
+              const WeatherIcon = isRainyWeather ? CloudRain : CloudSun;
+              const budgetHeadline = result.estimatedBudgetPhp || result.estimatedBudgetNote;
+
               return (
                 <div key={msg.id} className="space-y-2.5">
                   <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
@@ -334,31 +394,58 @@ export function AiAssistantDrawer({
                         </span>
                       )}
                     </div>
+
                     <h3 className="mt-1 font-serif text-2xl leading-tight text-[var(--ink-primary)]">
                       {result.headline}
                     </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
                       {result.summary}
                     </p>
 
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--accent-primary)]">
-                        <Wallet className="h-3 w-3" />
-                        {result.estimatedBudgetNote}
+                    {/* Balanced soft-contrast meta pills */}
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {result.bestLeaveTime && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[10px] text-[var(--ink-primary)]">
+                          <Clock className="h-3 w-3 text-[var(--accent-primary)]" />
+                          Leave {result.bestLeaveTime}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#a7e4dc] bg-[#ecf9f7] px-2.5 py-1 font-mono text-[10px] font-medium text-[#0c5d56]">
+                        <Wallet className="h-3 w-3 shrink-0" />
+                        <span>{budgetHeadline}</span>
                       </span>
                     </div>
 
-                    {result.weatherTip && (
-                      <p className="mt-2.5 rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--ink-muted)]">
-                        {result.weatherTip}
+                    {result.estimatedBudgetPhp && (
+                      <p className="mt-2 text-[11px] leading-snug text-[var(--ink-muted)]">
+                        {result.estimatedBudgetNote}
                       </p>
+                    )}
+
+                    {(result.driveTip || result.weatherTip) && (
+                      <div className="mt-2.5 space-y-1.5 border-t border-[var(--border-subtle)]/70 pt-2.5 text-[11px] leading-snug text-[var(--ink-muted)]">
+                        {result.driveTip && (
+                          <p className="flex items-start gap-2">
+                            <Car className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-primary)]" />
+                            <span>{result.driveTip}</span>
+                          </p>
+                        )}
+                        {result.weatherTip && (
+                          <p className="flex items-start gap-2">
+                            <WeatherIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
+                            <span>{result.weatherTip}</span>
+                          </p>
+                        )}
+                      </div>
                     )}
                   </div>
 
+                  {/* Per-stop scannable cards */}
                   <ol className="space-y-2">
                     {result.stops.map((stop, idx) => {
                       const spot = getEnrichedSpotById(stop.spotId);
                       const isSaved = savedSet.has(stop.spotId);
+                      const tipLine = stop.localTip || stop.timingTip;
                       return (
                         <li
                           key={`${msg.id}-${stop.spotId}`}
@@ -406,14 +493,30 @@ export function AiAssistantDrawer({
                             )}
                           </div>
 
+                          {/* Compact per-stop meta chips */}
+                          {(stop.suggestedWindow || stop.stayDuration) && (
+                            <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[10px] text-[var(--ink-primary)]">
+                              {stop.suggestedWindow && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-frame)] px-2 py-0.5">
+                                  <Clock className="h-2.5 w-2.5 text-[var(--accent-primary)]" />
+                                  {stop.suggestedWindow}
+                                </span>
+                              )}
+                              {stop.stayDuration && (
+                                <span className="rounded-full bg-[var(--bg-frame)] px-2 py-0.5 text-[var(--ink-muted)]">
+                                  {stop.stayDuration}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
                           <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">
                             {stop.reason}
                           </p>
 
-                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--ink-muted)]">
-                              <Clock className="h-3 w-3 text-[var(--accent-primary)]" />
-                              {stop.timingTip}
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)]/60 pt-2">
+                            <span className="max-w-[72%] text-[11px] leading-snug text-[var(--ink-primary)]/85">
+                              {tipLine}
                             </span>
 
                             {spot && (
@@ -423,10 +526,10 @@ export function AiAssistantDrawer({
                                   onClose();
                                   onOpenSpot(spot);
                                 }}
-                                className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
+                                className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
                               >
                                 <Compass className="h-3 w-3" />
-                                Open details
+                                Details
                               </button>
                             )}
                           </div>
@@ -437,6 +540,27 @@ export function AiAssistantDrawer({
                 </div>
               );
             })}
+
+            {/* Quick follow-up refinement chips */}
+            {hasAssistantReply && !loading && (
+              <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
+                {FOLLOW_UP_CHIPS.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => {
+                      const base = lastUserPrompt
+                        ? `${chip} based on: ${lastUserPrompt}`.slice(0, MAX_AI_PROMPT_LENGTH)
+                        : chip;
+                      void submitPrompt(base);
+                    }}
+                    className="min-h-[40px] shrink-0 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-1.5 font-mono text-[11px] font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Skeleton loading state */}
             {loading && (
@@ -588,7 +712,9 @@ export function AiAssistantDrawer({
               </button>
             </div>
             <div className="flex items-center justify-between font-mono text-[9px] text-[var(--ink-muted)]">
-              <span>Chats &amp; cached plans saved locally in this browser.</span>
+              <span>
+                {originLabel ? `From ${originLabel} · ` : ''}Chats &amp; cached plans saved locally.
+              </span>
               <span>
                 {prompt.length}/{MAX_AI_PROMPT_LENGTH}
               </span>
