@@ -3,6 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build as viteBuild } from 'vite';
 import type { EnrichedLaagSpot } from '../src/types/spot';
+import type { ResolvedSpotImage } from '../src/data/enrichedSpots';
 import type { TravelGuide } from '../src/data/guides/types';
 import type { ZonePageMeta } from '../src/data/zones/zoneMeta';
 
@@ -23,6 +24,7 @@ const ADSENSE_CLIENT_ID = (() => {
 interface SsrModule {
   renderRoute: (url: string) => string;
   enrichedSpots: readonly EnrichedLaagSpot[];
+  resolveSpotImage: (spot: EnrichedLaagSpot) => ResolvedSpotImage | null;
   allGuides: readonly TravelGuide[];
   ALL_ZONE_SLUGS: readonly string[];
   ZONE_PAGE_META: Record<string, ZonePageMeta>;
@@ -37,12 +39,13 @@ interface RouteSpec {
   title: string;
   description: string;
   ogType: 'website' | 'article';
+  ogImage?: string;
   includeInSitemap: boolean;
   priority: string;
   changefreq: string;
   lastmod?: string;
   noIndex?: boolean;
-  jsonLd?: Record<string, unknown>;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 function escapeHtml(raw: string): string {
@@ -68,9 +71,50 @@ function buildCanonical(routePath: string): string {
   return `${SITE_URL}${routePath.replace(/\/+$/, '')}/`;
 }
 
+function toAbsoluteUrl(rawUrl: string): string {
+  if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
+  return `${SITE_URL}${rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`}`;
+}
+
+function ensureSentence(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  return /[.!?]$/.test(clean) ? clean : `${clean}.`;
+}
+
+function clampMetaDescription(raw: string, maxLen = 158): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const base = lastSpace > 80 ? sliced.slice(0, lastSpace) : sliced;
+  return `${base.replace(/[.,;:!?-]+$/, '')}…`;
+}
+
+function buildBreadcrumbJsonLd(
+  items: ReadonlyArray<{ name: string; url: string }>
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+function latestIsoDate(dates: readonly string[], fallback: string): string {
+  const valid = dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  return valid[valid.length - 1] ?? fallback;
+}
+
 function buildRoutes(ssr: SsrModule): RouteSpec[] {
   const {
     enrichedSpots,
+    resolveSpotImage,
     allGuides,
     ALL_ZONE_SLUGS,
     ZONE_PAGE_META,
@@ -78,7 +122,17 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
     TRANSPO_LABELS,
     ZONE_LABELS,
   } = ssr;
-  const today = new Date().toISOString().slice(0, 10);
+
+  const defaultOgImage = `${SITE_URL}/og-default.jpg`;
+  const latestGuideDate = latestIsoDate(
+    allGuides.map((g) => g.updatedDate),
+    '2026-12-30'
+  );
+  const latestSpotDate = latestIsoDate(
+    enrichedSpots.map((s) => `${s.lastVerified}-01`),
+    '2026-12-01'
+  );
+  const latestSiteDate = latestIsoDate([latestGuideDate, latestSpotDate], '2026-12-30');
 
   const routes: RouteSpec[] = [
     {
@@ -88,10 +142,11 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       description:
         `A curated, weather-aware field guide to ${enrichedSpots.length} Cebu spots, 7 zones, and practical travel guides—beaches, mountain ridges, cafes, waterfalls, and heritage stops.`,
       ogType: 'website',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '1.0',
       changefreq: 'weekly',
-      lastmod: today,
+      lastmod: latestSiteDate,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -108,10 +163,11 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       description:
         'Original, field-tested Cebu travel guides covering IT Park to Busay commutes, South Cebu buses, Bantayan vs. Malapascua ferries, budgets, and safety.',
       ogType: 'website',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '0.9',
       changefreq: 'weekly',
-      lastmod: today,
+      lastmod: latestGuideDate,
     },
     {
       path: '/about',
@@ -120,10 +176,11 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       description:
         `Who runs Cebu Sidequest, how we curate our ${enrichedSpots.length} Cebu spots across 7 zones, and how VERIFIED YYYY-MM notes are checked.`,
       ogType: 'website',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '0.5',
       changefreq: 'monthly',
-      lastmod: today,
+      lastmod: '2026-12-30',
     },
     {
       path: '/contact',
@@ -132,10 +189,11 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       description:
         'Get in touch for spot corrections, new Cebu recommendations, partnership inquiries, or technical feedback.',
       ogType: 'website',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '0.5',
       changefreq: 'monthly',
-      lastmod: today,
+      lastmod: '2026-12-30',
     },
     {
       path: '/privacy-policy',
@@ -144,10 +202,11 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       description:
         'How Cebu Sidequest handles localStorage, weather and mapping APIs, AI trip planning requests, and third-party advertising cookies.',
       ogType: 'website',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '0.3',
       changefreq: 'yearly',
-      lastmod: today,
+      lastmod: '2027-01-01',
     },
     {
       path: '/terms',
@@ -156,60 +215,97 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       description:
         'Terms of use and travel disclaimer for Cebu Sidequest—road conditions, ferry schedules, weather, and entrance fees can change.',
       ogType: 'website',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '0.3',
       changefreq: 'yearly',
-      lastmod: today,
+      lastmod: '2026-12-30',
     },
   ];
 
   for (const slug of ALL_ZONE_SLUGS) {
     const meta = ZONE_PAGE_META[slug];
     if (!meta) continue;
-    const count = enrichedSpots.filter((s) => s.zone === slug).length;
+    const zoneSpots = enrichedSpots.filter((s) => s.zone === slug);
+    const zoneLastMod = latestIsoDate(
+      zoneSpots.map((s) => `${s.lastVerified}-01`),
+      '2026-12-01'
+    );
+    const zoneCanonical = buildCanonical(`/zone/${slug}`);
     routes.push({
       path: `/zone/${slug}`,
       outFile: path.join(DIST_DIR, 'zone', slug, 'index.html'),
       title: `${meta.title} Travel Guide & Spots | ${SITE_NAME}`,
-      description: `${meta.tagline} Explore ${count} curated spots, transit tips, and budget notes in ${meta.title}.`,
+      description: clampMetaDescription(
+        `${meta.tagline} Explore ${zoneSpots.length} curated spots, transit tips, and budget notes in ${meta.title}.`
+      ),
       ogType: 'website',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '0.8',
       changefreq: 'weekly',
-      lastmod: today,
+      lastmod: zoneLastMod,
+      jsonLd: buildBreadcrumbJsonLd([
+        { name: 'Explorer', url: `${SITE_URL}/` },
+        { name: meta.title, url: zoneCanonical },
+      ]),
     });
   }
 
   for (const spot of enrichedSpots) {
     const canonical = buildCanonical(`/spot/${spot.id}`);
+    const zoneCanonical = buildCanonical(`/zone/${spot.zone}`);
+    const resolved = resolveSpotImage(spot);
+    const realSpotImg = resolved?.src ? toAbsoluteUrl(resolved.src) : undefined;
+    const primaryAccess = spot.transpoAccess[0]
+      ? TRANSPO_LABELS[spot.transpoAccess[0]]
+      : null;
+    const budgetLabel = BUDGET_LABELS[spot.budgetTier] ?? spot.budgetTier;
+    const highlightSentence = ensureSentence(spot.highlights[0] ?? spot.name);
+    const metaTail = primaryAccess
+      ? `${budgetLabel} · Access: ${primaryAccess}. Verified ${spot.lastVerified}.`
+      : `${budgetLabel}. Verified ${spot.lastVerified}.`;
+    const rawDesc = `${highlightSentence} ${metaTail}`;
+
+    const attractionLd: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'TouristAttraction',
+      name: spot.name,
+      description: spot.highlights[0],
+      url: canonical,
+      ...(realSpotImg ? { image: realSpotImg } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: spot.municipality,
+        addressRegion: 'Cebu',
+        addressCountry: 'PH',
+      },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: spot.coords.lat,
+        longitude: spot.coords.lng,
+      },
+    };
+
     routes.push({
       path: `/spot/${spot.id}`,
       outFile: path.join(DIST_DIR, 'spot', spot.id, 'index.html'),
       title: `${spot.name} — ${ZONE_LABELS[spot.zone]} | ${SITE_NAME}`,
-      description: `${spot.highlights[0]} Budget: ${BUDGET_LABELS[spot.budgetTier]}. Access: ${TRANSPO_LABELS[spot.transpoAccess[0]]}. Verified ${spot.lastVerified}.`,
+      description: clampMetaDescription(rawDesc),
       ogType: 'website',
+      ogImage: realSpotImg ?? defaultOgImage,
       includeInSitemap: true,
       priority: '0.7',
       changefreq: 'monthly',
       lastmod: `${spot.lastVerified}-01`,
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'TouristAttraction',
-        name: spot.name,
-        description: spot.highlights[0],
-        url: canonical,
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: spot.municipality,
-          addressRegion: 'Cebu',
-          addressCountry: 'PH',
-        },
-        geo: {
-          '@type': 'GeoCoordinates',
-          latitude: spot.coords.lat,
-          longitude: spot.coords.lng,
-        },
-      },
+      jsonLd: [
+        attractionLd,
+        buildBreadcrumbJsonLd([
+          { name: 'Explorer', url: `${SITE_URL}/` },
+          { name: ZONE_LABELS[spot.zone], url: zoneCanonical },
+          { name: spot.name, url: canonical },
+        ]),
+      ],
     });
   }
 
@@ -219,26 +315,34 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       path: `/guides/${guide.slug}`,
       outFile: path.join(DIST_DIR, 'guides', guide.slug, 'index.html'),
       title: `${guide.shortTitle} | ${SITE_NAME}`,
-      description: guide.excerpt,
+      description: clampMetaDescription(guide.excerpt),
       ogType: 'article',
+      ogImage: defaultOgImage,
       includeInSitemap: true,
       priority: '0.8',
       changefreq: 'monthly',
       lastmod: guide.updatedDate,
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'Article',
-        headline: guide.title,
-        description: guide.excerpt,
-        datePublished: guide.publishedDate,
-        dateModified: guide.updatedDate,
-        mainEntityOfPage: canonical,
-        publisher: {
-          '@type': 'Organization',
-          name: SITE_NAME,
-          url: `${SITE_URL}/`,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: guide.title,
+          description: guide.excerpt,
+          datePublished: guide.publishedDate,
+          dateModified: guide.updatedDate,
+          mainEntityOfPage: canonical,
+          publisher: {
+            '@type': 'Organization',
+            name: SITE_NAME,
+            url: `${SITE_URL}/`,
+          },
         },
-      },
+        buildBreadcrumbJsonLd([
+          { name: 'Explorer', url: `${SITE_URL}/` },
+          { name: 'Travel Guides', url: buildCanonical('/guides') },
+          { name: guide.shortTitle, url: canonical },
+        ]),
+      ],
     });
   }
 
@@ -248,6 +352,7 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
     title: `Page Not Found | ${SITE_NAME}`,
     description: 'The requested page could not be found on Cebu Sidequest.',
     ogType: 'website',
+    ogImage: defaultOgImage,
     includeInSitemap: false,
     priority: '0.0',
     changefreq: 'yearly',
@@ -264,33 +369,43 @@ function injectHeadAndBody(
 ): string {
   const canonical = buildCanonical(route.path);
   const robots = route.noIndex ? 'noindex,nofollow' : 'index,follow';
+  const ogImage = route.ogImage ?? `${SITE_URL}/og-default.jpg`;
 
   const headTags = [
     `<meta name="description" content="${escapeHtml(route.description)}" />`,
     `<meta name="robots" content="${robots}" />`,
-    `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+    ...(route.noIndex
+      ? []
+      : [
+          `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+          `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
+        ]),
     `<meta property="og:title" content="${escapeHtml(route.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(route.description)}" />`,
     `<meta property="og:type" content="${route.ogType}" />`,
-    `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
+    `<meta property="og:image" content="${escapeHtml(ogImage)}" />`,
     `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
   ];
 
   if (route.jsonLd) {
-    const safeJson = JSON.stringify(route.jsonLd).replaceAll('<', '\\u003c');
-    headTags.push(`<script type="application/ld+json">${safeJson}</script>`);
+    const blocks = Array.isArray(route.jsonLd) ? route.jsonLd : [route.jsonLd];
+    for (const block of blocks) {
+      const safeJson = JSON.stringify(block).replaceAll('<', '\\u003c');
+      headTags.push(`<script type="application/ld+json">${safeJson}</script>`);
+    }
   }
 
   let html = template;
   html = html.replace(
     /<title>[\s\S]*?<\/title>/i,
-    `<title>${escapeHtml(route.title)}</title>`
+    () => `<title>${escapeHtml(route.title)}</title>`
   );
   html = html.replace(/\s*<meta\s+name="description"[^>]*>/i, '');
-  html = html.replace('</head>', `    ${headTags.join('\n    ')}\n  </head>`);
+  html = html.replace('</head>', () => `    ${headTags.join('\n    ')}\n  </head>`);
   html = html.replace(
     '<div id="root"></div>',
-    `<div id="root">${appHtml}</div>`
+    () => `<div id="root">${appHtml}</div>`
   );
 
   return html;
@@ -325,12 +440,15 @@ function buildRobotsTxt(): string {
   return [
     'User-agent: Googlebot',
     'Allow: /',
+    'Disallow: /api/',
     '',
     'User-agent: Mediapartners-Google',
     'Allow: /',
+    'Disallow: /api/',
     '',
     'User-agent: Google-Display-Ads-Bot',
     'Allow: /',
+    'Disallow: /api/',
     '',
     'User-agent: *',
     'Allow: /',
