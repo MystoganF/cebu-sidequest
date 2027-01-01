@@ -3,7 +3,7 @@ import { allSpots } from '@/data/spots';
 export const SITE_NAME = 'Cebu Sidequest';
 
 const RAW_SITE_URL =
-  import.meta.env.VITE_SITE_URL?.trim() || 'https://cebu-sidequest.vercel.app';
+  import.meta.env.VITE_SITE_URL?.trim() || 'https://cebusidequest.keanmaverickaaligue.workers.dev';
 
 export const SITE_URL = RAW_SITE_URL.replace(/\/+$/, '');
 

@@ -173,7 +173,7 @@ export function PrivacyPolicyPage() {
               1. Information stored in your browser (localStorage)
             </h2>
             <p className="mt-2">
-              {SITE_NAME} does not require accounts or store your saved trips on a central database. Your saved <strong>Laag List</strong>, <strong>Sidequest Passport</strong> visited stamps, and short-lived route/weather caches stay strictly inside your browser&apos;s <code>localStorage</code>. You can clear them anytime from the Passport drawer or your browser settings.
+              {SITE_NAME} does not require accounts or store your saved trips on a central database. Your saved <strong>Laag List</strong>, <strong>Sidequest Passport</strong> visited stamps, <strong>Migo</strong> chat history and cached AI plans, and short-lived route/weather caches stay strictly inside your browser&apos;s <code>localStorage</code>. You can clear them anytime from the Passport or Migo drawers or your browser settings.
             </p>
           </section>
 

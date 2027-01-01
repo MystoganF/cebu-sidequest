@@ -12,7 +12,7 @@ const SSR_DIR = path.join(ROOT_DIR, '.ssr-temp');
 
 const SITE_NAME = 'Cebu Sidequest';
 const SITE_URL = (
-  process.env.VITE_SITE_URL?.trim() || 'https://cebu-sidequest.vercel.app'
+  process.env.VITE_SITE_URL?.trim() || 'https://cebusidequest.keanmaverickaaligue.workers.dev'
 ).replace(/\/+$/, '');
 const ADSENSE_CLIENT_PATTERN = /^ca-pub-\d{10,20}$/;
 const ADSENSE_CLIENT_ID = (() => {
@@ -327,6 +327,9 @@ function buildRobotsTxt(): string {
     'Allow: /',
     '',
     'User-agent: Mediapartners-Google',
+    'Allow: /',
+    '',
+    'User-agent: Google-Display-Ads-Bot',
     'Allow: /',
     '',
     'User-agent: *',
