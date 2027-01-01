@@ -38,9 +38,19 @@ export const SuroyAssistantMessageSchema = z.object({
   createdAt: z.string(),
 });
 
+export const SuroyErrorMessageSchema = z.object({
+  id: z.string().min(1),
+  role: z.literal('error'),
+  status: z.number(),
+  message: z.string().min(1),
+  retryAfterSec: z.number().optional(),
+  createdAt: z.string(),
+});
+
 export const SuroyChatMessageSchema = z.discriminatedUnion('role', [
   SuroyUserMessageSchema,
   SuroyAssistantMessageSchema,
+  SuroyErrorMessageSchema,
 ]);
 
 export const SuroyChatStateSchema = z.object({

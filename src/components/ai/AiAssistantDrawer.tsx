@@ -8,6 +8,7 @@ import {
   CloudRain,
   CloudSun,
   Compass,
+  Loader2,
   Send,
   Sparkles,
   Trash2,
@@ -168,6 +169,8 @@ export function AiAssistantDrawer({
   if (!open) return null;
 
   const submitPrompt = async (customPrompt?: string) => {
+    if (loading) return;
+
     const trimmed = (customPrompt ?? prompt).trim();
     if (trimmed.length < 3) {
       setErrorState({
@@ -250,11 +253,17 @@ export function AiAssistantDrawer({
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } else {
-      setErrorState({
+      const errorMsg: SuroyChatMessage = {
+        id: createMessageId('e'),
+        role: 'error',
         status: response.status,
         message: response.error,
-        retryAfterSec: response.retryAfterSec,
-      });
+        ...(response.retryAfterSec !== undefined
+          ? { retryAfterSec: response.retryAfterSec }
+          : {}),
+        createdAt: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
     }
   };
 
@@ -262,6 +271,10 @@ export function AiAssistantDrawer({
     clearSuroyChatStorage();
     setMessages([]);
     setErrorState(null);
+    setZone('all');
+    setBudget('all');
+    setGroupFit('all');
+    setTimeAvailable('half-day');
     setConfirmClearOpen(false);
   };
 
@@ -330,8 +343,9 @@ export function AiAssistantDrawer({
             </div>
           </div>
 
-          {/* Body: scrollable chat history */}
-          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          {/* Body: scrollable chat history with subtle bottom scroll fade */}
+          <div className="relative min-h-0 flex-1">
+            <div className="h-full space-y-3 overflow-y-auto overscroll-contain p-4 pb-7 sm:p-5 sm:pb-7">
             {messages.length === 0 && !loading && (
               <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
                 <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
@@ -345,8 +359,9 @@ export function AiAssistantDrawer({
                     <button
                       key={starter}
                       type="button"
+                      disabled={loading}
                       onClick={() => void submitPrompt(starter)}
-                      className="block w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-left text-xs text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
+                      className="block w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-left text-xs text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] disabled:opacity-50 cursor-pointer"
                     >
                       {starter}
                     </button>
@@ -356,21 +371,73 @@ export function AiAssistantDrawer({
             )}
 
             {/* Chat Timeline */}
-            {messages.map((msg) => {
+            {messages.map((msg, msgIdx) => {
+              const prevMsg = msgIdx > 0 ? messages[msgIdx - 1] : undefined;
+
               if (msg.role === 'user') {
+                const priorUnanswered = prevMsg?.role === 'user';
                 return (
-                  <div key={msg.id} className="flex justify-end">
-                    <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-[var(--ink-primary)] px-4 py-3 text-xs leading-relaxed text-white">
-                      <p>{msg.prompt}</p>
-                      <p className="mt-1.5 font-mono text-[9px] text-white/70">
-                        {msg.filters.zone === 'all'
-                          ? 'All zones'
-                          : ZONE_LABELS[msg.filters.zone]}{' '}
-                        · {msg.filters.timeAvailable}
-                        {msg.filters.budget !== 'all'
-                          ? ` · ${BUDGET_LABELS[msg.filters.budget]}`
-                          : ''}
-                      </p>
+                  <div key={msg.id} className="space-y-2">
+                    {priorUnanswered && (
+                      <div
+                        role="alert"
+                        className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-snug text-amber-900"
+                      >
+                        <p className="flex items-start gap-2">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>The previous request did not finish before a new one was sent.</span>
+                        </p>
+                      </div>
+                    )}
+                    <div className="flex justify-end">
+                      <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-[var(--ink-primary)] px-3.5 py-2 text-xs leading-snug text-white">
+                        <p>{msg.prompt}</p>
+                        <p className="mt-1 font-mono text-[9px] text-white/70">
+                          {msg.filters.zone === 'all'
+                            ? 'All zones'
+                            : ZONE_LABELS[msg.filters.zone]}{' '}
+                          · {msg.filters.timeAvailable}
+                          {msg.filters.budget !== 'all'
+                            ? ` · ${BUDGET_LABELS[msg.filters.budget]}`
+                            : ''}
+                          {msg.filters.groupFit !== 'all'
+                            ? ` · ${GROUP_LABELS[msg.filters.groupFit]}`
+                            : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (msg.role === 'error') {
+                return (
+                  <div
+                    key={msg.id}
+                    role="alert"
+                    className={`rounded-2xl border p-3.5 text-xs leading-relaxed ${
+                      msg.status === 429
+                        ? 'border-amber-200 bg-amber-50 text-amber-900'
+                        : 'border-red-200 bg-red-50 text-red-900'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <div>
+                        <p className="font-semibold">
+                          {msg.status === 429
+                            ? 'Rate limit reached (HTTP 429)'
+                            : msg.status === 503 || msg.status === 404
+                              ? `${SUROY_NAME} is unavailable in static preview`
+                              : 'Could not generate a plan'}
+                        </p>
+                        <p className="mt-0.5">{msg.message}</p>
+                        {msg.retryAfterSec && (
+                          <p className="mt-1 font-mono text-[10px] opacity-80">
+                            Suggested wait: ~{msg.retryAfterSec}s
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -381,8 +448,8 @@ export function AiAssistantDrawer({
               const budgetHeadline = result.estimatedBudgetPhp || result.estimatedBudgetNote;
 
               return (
-                <div key={msg.id} className="space-y-2.5">
-                  <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
+                <div key={msg.id} className="space-y-2">
+                  <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-mono text-[10px] tracking-[0.08em] text-[var(--accent-primary)] uppercase">
                         {SUROY_NAME} · {result.stops.length} stop
@@ -395,35 +462,35 @@ export function AiAssistantDrawer({
                       )}
                     </div>
 
-                    <h3 className="mt-1 font-serif text-2xl leading-tight text-[var(--ink-primary)]">
+                    <h3 className="mt-0.5 font-serif text-2xl leading-tight text-[var(--ink-primary)]">
                       {result.headline}
                     </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                    <p className="mt-1 text-xs leading-snug text-[var(--ink-muted)]">
                       {result.summary}
                     </p>
 
                     {/* Balanced soft-contrast meta pills */}
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {result.bestLeaveTime && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[10px] text-[var(--ink-primary)]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--ink-primary)]">
                           <Clock className="h-3 w-3 text-[var(--accent-primary)]" />
                           Leave {result.bestLeaveTime}
                         </span>
                       )}
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#a7e4dc] bg-[#ecf9f7] px-2.5 py-1 font-mono text-[10px] font-medium text-[#0c5d56]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#a7e4dc] bg-[#ecf9f7] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#0c5d56]">
                         <Wallet className="h-3 w-3 shrink-0" />
                         <span>{budgetHeadline}</span>
                       </span>
                     </div>
 
                     {result.estimatedBudgetPhp && (
-                      <p className="mt-2 text-[11px] leading-snug text-[var(--ink-muted)]">
+                      <p className="mt-1.5 text-[11px] leading-snug text-[var(--ink-muted)]">
                         {result.estimatedBudgetNote}
                       </p>
                     )}
 
                     {(result.driveTip || result.weatherTip) && (
-                      <div className="mt-2.5 space-y-1.5 border-t border-[var(--border-subtle)]/70 pt-2.5 text-[11px] leading-snug text-[var(--ink-muted)]">
+                      <div className="mt-2 space-y-1 border-t border-[var(--border-subtle)]/70 pt-2 text-[11px] leading-snug text-[var(--ink-muted)]">
                         {result.driveTip && (
                           <p className="flex items-start gap-2">
                             <Car className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-primary)]" />
@@ -619,6 +686,11 @@ export function AiAssistantDrawer({
             )}
 
             <div ref={scrollEndRef} />
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[var(--bg-surface)] to-transparent"
+            />
           </div>
 
           {/* Sticky composer */}
@@ -691,24 +763,30 @@ export function AiAssistantDrawer({
                 id="ai-prompt-input"
                 rows={2}
                 maxLength={MAX_AI_PROMPT_LENGTH}
+                disabled={loading}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    void submitPrompt();
+                    if (!loading) void submitPrompt();
                   }
                 }}
-                placeholder={`Ask ${SUROY_NAME} for a Cebu plan...`}
-                className="min-w-0 flex-1 resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                placeholder={loading ? `${SUROY_NAME} is planning your route...` : `Ask ${SUROY_NAME} for a Cebu plan...`}
+                className="min-w-0 flex-1 resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={loading}
-                aria-label={`Send message to ${SUROY_NAME}`}
+                aria-busy={loading}
+                aria-label={loading ? `${SUROY_NAME} is thinking` : `Send message to ${SUROY_NAME}`}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--ink-primary)] text-white transition hover:bg-[var(--accent-primary)] disabled:opacity-60 cursor-pointer"
               >
-                <Send className="h-4 w-4" />
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
               </button>
             </div>
             <div className="flex items-center justify-between font-mono text-[9px] text-[var(--ink-muted)]">
@@ -726,7 +804,7 @@ export function AiAssistantDrawer({
       <ConfirmModal
         open={confirmClearOpen}
         title={`Clear ${SUROY_NAME} chat history?`}
-        description="This removes your visible conversation from this browser. Cached plans will still help save tokens if you ask the same trip idea again."
+        description="This removes your visible conversation and resets the chat filters to defaults. Cached plans remain locally to save tokens."
         confirmLabel="Clear chat"
         destructive
         onCancel={() => setConfirmClearOpen(false)}

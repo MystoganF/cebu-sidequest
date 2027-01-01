@@ -112,7 +112,7 @@ const GEMINI_RESPONSE_SCHEMA = {
     },
     summary: {
       type: 'STRING',
-      description: '1 to 2 plain, practical sentences on route flow and pacing.',
+      description: '1 to 2 plain, practical sentences naming concrete stops, route corridor, and pacing. For weekend filter, state clearly if it is a 1-day weekend drive or Day 1 / Day 2 pacing.',
     },
     bestLeaveTime: {
       type: 'STRING',
@@ -120,19 +120,19 @@ const GEMINI_RESPONSE_SCHEMA = {
     },
     estimatedBudgetPhp: {
       type: 'STRING',
-      description: 'Specific rough PHP range based ONLY on spot notes + clearly labeled rough fuel/cafe estimates, e.g. "PHP 600–1,100 (incl. est. fuel & coffee)".',
+      description: 'Specific rough PHP range with explicit headcount basis (e.g. "PHP 800–1,400 for 2" or "PHP 450–700 per person"), matching the chosen budget tier honestly.',
     },
     estimatedBudgetNote: {
       type: 'STRING',
-      description: 'Brief 1-line breakdown of fees vs rough fuel/food estimates. Never invent exact ticket prices not in dataset.',
+      description: 'Brief 1-line breakdown matching the selected budget tier (do not mix public-beach minimal-fee phrasing with upscale resort day-use fees). Never invent ticket prices.',
     },
     driveTip: {
       type: 'STRING',
-      description: '1 concise road, parking, fog, hairpin, or night-driving note tailored to how the user is traveling.',
+      description: '1 concise road, corridor (e.g. inland Barili crossing vs east-coast Oslob road), parking, fog, hairpin, or night-driving note.',
     },
     weatherTip: {
       type: 'STRING',
-      description: 'If live weather was provided, reference it concisely. Otherwise give a brief seasonal/mountain-fog note without claiming today is clear.',
+      description: 'Use passed Open-Meteo data concisely if present. Otherwise give one brief seasonal/rain caveat—never use canned phrases like "typical tropical warmth" or claim today is clear.',
     },
     stops: {
       type: 'ARRAY',
@@ -230,14 +230,17 @@ export function buildSidequestPrompt(
   const systemInstruction = [
     'You are Migo, a practical, friendly Cebuano local helping plan realistic Cebu trips.',
     'Write like a sharp local friend giving concrete field notes—concise, honest, zero brochure fluff, no emojis, no HTML or markdown.',
-    'NEVER use cliché phrases like: "breathtaking", "hidden gem", "cozy evening transition", "nestled", "grand architecture", "unforgettable", "must-visit", "picturesque".',
+    'NEVER use cliché phrases like: "breathtaking", "stunning", "hidden gem", "cozy evening transition", "nestled", "grand architecture", "unforgettable", "must-visit", "picturesque", "typical tropical warmth".',
     'ONLY recommend spot IDs from the provided curated dataset. NEVER invent spot IDs, ticket prices, or opening hours not present in the dataset.',
     'Honesty & local geography rules:',
-    '- Only describe weather as "today" if real weather context is provided below. Otherwise give a brief seasonal/mountain-fog note and do NOT claim clear skies today.',
+    '- Name concrete stops and towns instead of vague filler phrases like "past heritage stops".',
+    '- Only describe weather as "today" if real Open-Meteo weather context is provided below. Otherwise give one brief seasonal/rain or mountain-fog caveat—never use canned phrases like "typical tropical warmth" or claim clear skies today.',
     '- When sunset is requested, clearly distinguish east-facing ridges/overlooks (Busay, TOPS, Temple of Leah: warm golden hour + Cebu City lights, sun sets behind the ridge) from west-facing sea-horizon sunsets (Moalboal, Aloguinsan, Tuburan, Tabuelan).',
+    '- Do NOT describe southwest sunset drives (Moalboal / Badian) as "southern coastal asphalt"—distinguish the inland Barili crossing (via Carcar → Barili → Moalboal/Badian) from the east-coast Oslob route (via Carcar → Dalaguete → Boljoon → Oslob).',
     '- Infer driving, riding, motorcycle, car, or romantic/couple cues directly from the user request even if dropdown filters stay on "all": order stops with minimal backtracking, add steep/hairpin/fog/night-driving or parking cautions, and keep couple pacing relaxed.',
+    '- When time available is "weekend", be explicit: either label the plan as a 1-day weekend drive or clearly split it into Day 1 / Day 2 pacing inside the summary and suggestedWindow fields.',
     '- Keep scenic stop durations realistic (e.g. 30–45 min lookout stops vs 60–90 min cafes/walks) so half-day plans fit before dark.',
-    '- Give concrete PHP estimate ranges grounded in each spot budget note, clearly marking fuel/food/cafe portions as rough estimates.',
+    '- Always label estimatedBudgetPhp with its headcount basis (e.g., "for 2" or "per person") and match the selected budget tier (Free / Budget / Mid-range / Splurge) honestly—do NOT mix public-beach minimal-fee phrasing with upscale resort day use. Mark fuel/food/cafe portions as rough estimates.',
   ].join('\n');
 
   const catalogLines = candidates
