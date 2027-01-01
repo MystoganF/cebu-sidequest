@@ -219,6 +219,16 @@ export function triggerTextDownload(
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function lngToWorldX(lng: number, zoom: number): number {
+  return ((lng + 180) / 360) * 2 ** zoom * 256;
+}
+
+function latToWorldY(lat: number, zoom: number): number {
+  const rad = (lat * Math.PI) / 180;
+  const n = Math.log(Math.tan(rad) + 1 / Math.cos(rad));
+  return ((1 - n / Math.PI) / 2) * 2 ** zoom * 256;
+}
+
 function buildRouteSvgDiagram(route: PlanRouteResult): string {
   const coords =
     route.geometry.length >= 2
@@ -227,9 +237,9 @@ function buildRouteSvgDiagram(route: PlanRouteResult): string {
 
   if (coords.length === 0) return '';
 
-  const width = 640;
-  const height = 220;
-  const pad = 28;
+  const width = 680;
+  const height = 270;
+  const pad = 42;
 
   let minLng = Infinity;
   let maxLng = -Infinity;
@@ -249,18 +259,43 @@ function buildRouteSvgDiagram(route: PlanRouteResult): string {
     if (wp.point.lat > maxLat) maxLat = wp.point.lat;
   }
 
-  const spanLng = Math.max(0.01, maxLng - minLng);
-  const spanLat = Math.max(0.01, maxLat - minLat);
-  const innerW = width - pad * 2;
-  const innerH = height - pad * 2;
-  const scale = Math.min(innerW / spanLng, innerH / spanLat);
-  const offsetX = pad + (innerW - spanLng * scale) / 2;
-  const offsetY = pad + (innerH - spanLat * scale) / 2;
+  let zoom = 14;
+  for (let z = 14; z >= 7; z -= 1) {
+    const spanX = lngToWorldX(maxLng, z) - lngToWorldX(minLng, z);
+    const spanY = latToWorldY(minLat, z) - latToWorldY(maxLat, z);
+    if (spanX <= width - pad * 2 && spanY <= height - pad * 2) {
+      zoom = z;
+      break;
+    }
+    if (z === 7) zoom = 7;
+  }
+
+  const centerX = (lngToWorldX(minLng, zoom) + lngToWorldX(maxLng, zoom)) / 2;
+  const centerY = (latToWorldY(minLat, zoom) + latToWorldY(maxLat, zoom)) / 2;
+  const originX = centerX - width / 2;
+  const originY = centerY - height / 2;
 
   const project = (lng: number, lat: number): [number, number] => [
-    offsetX + (lng - minLng) * scale,
-    offsetY + (maxLat - lat) * scale,
+    lngToWorldX(lng, zoom) - originX,
+    latToWorldY(lat, zoom) - originY,
   ];
+
+  const maxTile = 2 ** zoom - 1;
+  const txStart = Math.max(0, Math.floor(originX / 256));
+  const txEnd = Math.min(maxTile, Math.floor((originX + width) / 256));
+  const tyStart = Math.max(0, Math.floor(originY / 256));
+  const tyEnd = Math.min(maxTile, Math.floor((originY + height) / 256));
+
+  const tileImgs: string[] = [];
+  for (let tx = txStart; tx <= txEnd; tx += 1) {
+    for (let ty = tyStart; ty <= tyEnd; ty += 1) {
+      const left = (tx * 256 - originX).toFixed(1);
+      const top = (ty * 256 - originY).toFixed(1);
+      tileImgs.push(
+        `<img src="https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png" alt="" style="position:absolute;left:${left}px;top:${top}px;width:256px;height:256px;max-width:none;border:0;margin:0;padding:0;" />`
+      );
+    }
+  }
 
   const pointsAttr = coords
     .map(([lng, lat]) => {
@@ -271,34 +306,36 @@ function buildRouteSvgDiagram(route: PlanRouteResult): string {
 
   const isRoad = route.provider === 'ors';
   const strokeColor = isRoad ? '#0f766e' : '#c2410c';
-  const dashAttr = isRoad ? '' : ' stroke-dasharray="5 4"';
+  const dashAttr = isRoad ? '' : ' stroke-dasharray="6 4"';
 
   const markerNodes = route.waypoints
     .map((wp) => {
       const [x, y] = project(wp.point.lng, wp.point.lat);
       const isOrigin = wp.order === 0;
       const fill = isOrigin ? '#c2410c' : '#111c1a';
-      const label = isOrigin ? 'S' : String(wp.order);
+      const badge = isOrigin ? 'S' : String(wp.order);
+      const shortName =
+        wp.label.length > 22 ? `${wp.label.slice(0, 20)}...` : wp.label;
       return `<g>
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${fill}" stroke="#ffffff" stroke-width="2" />
-        <text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="10" font-weight="700">${escapeXml(label)}</text>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10.5" fill="${fill}" stroke="#ffffff" stroke-width="2" />
+        <text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="10" font-weight="700">${escapeXml(badge)}</text>
+        <rect x="${(x + 13).toFixed(1)}" y="${(y - 9).toFixed(1)}" width="${(shortName.length * 5.6 + 10).toFixed(1)}" height="17" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="#d5dfdb" stroke-width="0.8" />
+        <text x="${(x + 18).toFixed(1)}" y="${(y + 3).toFixed(1)}" fill="#111c1a" font-family="system-ui, sans-serif" font-size="9.5" font-weight="600">${escapeXml(shortName)}</text>
       </g>`;
     })
     .join('\n');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="220" role="img" aria-label="OpenStreetMap route overview">
-    <rect width="${width}" height="${height}" rx="12" fill="#f2f6f4" stroke="#d5dfdb" />
-    <g stroke="#dce5e1" stroke-width="0.8">
-      <line x1="0" y1="55" x2="${width}" y2="55" />
-      <line x1="0" y1="110" x2="${width}" y2="110" />
-      <line x1="0" y1="165" x2="${width}" y2="165" />
-      <line x1="160" y1="0" x2="160" y2="${height}" />
-      <line x1="320" y1="0" x2="320" y2="${height}" />
-      <line x1="480" y1="0" x2="480" y2="${height}" />
-    </g>
-    <polyline fill="none" stroke="${strokeColor}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"${dashAttr} points="${pointsAttr}" />
-    ${markerNodes}
-  </svg>`;
+  return `<div style="position:relative;width:100%;max-width:${width}px;aspect-ratio:${width}/${height};overflow:hidden;border-radius:12px;border:1px solid #d5dfdb;background:#e8efec;">
+    <div style="position:absolute;inset:0;transform-origin:top left;">
+      ${tileImgs.join('\n')}
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" style="position:absolute;inset:0;width:100%;height:100%;" role="img" aria-label="OpenStreetMap route overview">
+      <polyline fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" points="${pointsAttr}" />
+      <polyline fill="none" stroke="${strokeColor}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"${dashAttr} points="${pointsAttr}" />
+      ${markerNodes}
+    </svg>
+    <span style="position:absolute;right:8px;bottom:6px;background:rgba(255,255,255,0.88);padding:2px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:8.5px;color:#3d4f4b;">© OpenStreetMap contributors</span>
+  </div>`;
 }
 
 export function buildPrintablePlanHtml(
@@ -366,7 +403,7 @@ export function buildPrintablePlanHtml(
 <title>${esc(plan.headline)} — Cebu Sidequest</title>
 <style>
   @page { size: A4; margin: 14mm; }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #111c1a; background: #ffffff; line-height: 1.45; }
   .wrap { max-width: 760px; margin: 0 auto; }
   .eyebrow { font-family: ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #0f766e; margin: 0 0 4px; }
@@ -457,10 +494,26 @@ export function triggerPrintPlanPdf(
     try {
       const win = iframe.contentWindow;
       if (win) {
-        win.addEventListener('afterprint', cleanup, { once: true });
-        win.focus();
-        win.print();
-        window.setTimeout(cleanup, 60_000);
+        const imgs = Array.from(win.document.images);
+        const waitForTiles = Promise.all(
+          imgs.map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise<void>((resolve) => {
+                  img.addEventListener('load', () => resolve(), { once: true });
+                  img.addEventListener('error', () => resolve(), { once: true });
+                })
+          )
+        );
+        const timeout = new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 2500);
+        });
+        void Promise.race([waitForTiles, timeout]).then(() => {
+          win.addEventListener('afterprint', cleanup, { once: true });
+          win.focus();
+          win.print();
+          window.setTimeout(cleanup, 60_000);
+        });
         return;
       }
     } catch {
