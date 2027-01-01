@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ArrowRight, BookOpen, Clock } from 'lucide-react';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { allGuides, type TravelGuide } from '@/data/guides';
+import { allSpots } from '@/data/spots';
 import { applyDocumentMeta } from '@/lib/seo/meta';
 
 const CATEGORIES: ReadonlyArray<TravelGuide['category'] | 'All'> = [
@@ -43,7 +44,7 @@ export function GuidesIndexPage() {
           Practical Cebu Travel Guides
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-          Concrete route planning, bus vs. motorcycle notes, ferry port comparisons, and weather-aware pacing grounded in our 50 curated Cebu stops.
+          Concrete route planning, bus vs. motorcycle notes, ferry port comparisons, and weather-aware pacing grounded in our {allSpots.length} curated Cebu stops.
         </p>
 
         <div className="no-scrollbar mt-5 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 snap-x md:flex-wrap md:overflow-visible" role="group" aria-label="Filter guides">

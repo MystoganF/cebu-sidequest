@@ -46,7 +46,7 @@ export const ZONE_PAGE_META: Record<CebuZone, ZonePageMeta> = {
   },
   'busay-tch': {
     slug: 'busay-tch',
-    title: 'Busay & TCH (Transcentral Highway)',
+    title: 'Busay & TCH',
     tagline: 'Cool mountain ridges, panoramic city lookouts, flower gardens, and winding Balamban climbs.',
     intro: [
       'Minutes north of Lahug and IT Park, the road tilts steeply upward into Busay and onto the Transcentral Highway (TCH) toward Balamban. Elevation drops the temperature noticeably, making this the go-to escape for sunrise coffee, sunset ridge decks, and weekend motorcycle rides.',

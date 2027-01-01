@@ -7,8 +7,9 @@ function buildMailtoUrl(subject: string, lines: readonly string[]): string {
   return `mailto:${CONTACT_EMAIL}?subject=${encodedSubject}&body=${encodedBody}`;
 }
 
-export function buildSuggestSpotUrl(): string {
-  return buildMailtoUrl('[Cebu Sidequest] Spot Suggestion', [
+export function buildSuggestSpotUrl(pagePath?: string): string {
+  return buildMailtoUrl('[Cebu Sidequest] Spot Suggestion or Update', [
+    ...(pagePath ? [`Page / Route: ${pagePath}`, ''] : []),
     'Spot name:',
     'Zone / Municipality:',
     'Google Maps link:',

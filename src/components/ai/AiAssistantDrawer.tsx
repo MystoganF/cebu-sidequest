@@ -65,6 +65,7 @@ import {
   buildGpxFromPlan,
   buildMarkdownFromPlan,
   sanitizeExportFilename,
+  triggerPrintPlanPdf,
   triggerTextDownload,
 } from '@/lib/export/planExport';
 import { getSolarSummary } from '@/lib/solar/sun';
@@ -333,12 +334,18 @@ export function AiAssistantDrawer({
   };
 
   const handleExport = async (
-    kind: 'gpx' | 'geojson' | 'md' | 'copy',
+    kind: 'gpx' | 'geojson' | 'md' | 'pdf' | 'copy',
     msgId: string,
     plan: AiSidequestResponse
   ) => {
     setExportMenuMsgId(null);
     const slug = sanitizeExportFilename(plan.headline);
+
+    if (kind === 'pdf') {
+      const route = await resolveRouteForMessage(msgId, plan);
+      triggerPrintPlanPdf(plan, route);
+      return;
+    }
 
     if (kind === 'gpx') {
       const route = await resolveRouteForMessage(msgId, plan);
@@ -571,7 +578,7 @@ export function AiAssistantDrawer({
               {messages.length === 0 && !loading && (
                 <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
                   <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                    Ask <strong className="text-[var(--ink-primary)]">{SUROY_NAME}</strong> for a realistic Cebu itinerary grounded in our 50 curated spots. Plot routes on OpenStreetMap, export GPX/GeoJSON/Markdown, and keep plans cached locally.
+                    Ask <strong className="text-[var(--ink-primary)]">{SUROY_NAME}</strong> for a realistic Cebu itinerary grounded in our {enrichedSpots.length} curated spots. Plot routes on OpenStreetMap, export GPX/GeoJSON/Markdown, and keep plans cached locally.
                   </p>
                   <div className="space-y-1.5 pt-1">
                     <p className="font-mono text-[10px] tracking-[0.08em] text-[var(--ink-muted)] uppercase">
@@ -844,6 +851,15 @@ export function AiAssistantDrawer({
                               role="menu"
                               className="absolute bottom-full left-0 z-30 mb-1.5 w-48 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white p-1 shadow-xl"
                             >
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => void handleExport('pdf', msg.id, result)}
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-frame)] cursor-pointer"
+                              >
+                                <FileText className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                                PDF / Print (.pdf)
+                              </button>
                               <button
                                 type="button"
                                 role="menuitem"
@@ -1164,7 +1180,7 @@ export function AiAssistantDrawer({
             </div>
             <div className="flex items-center justify-between font-mono text-[9px] text-[var(--ink-muted)]">
               <span>
-                {originLabel ? `From ${originLabel} · ` : ''}Chats &amp; cached plans saved locally.
+                {originLabel ? `From ${originLabel} · ` : ''}Saved locally only — clearing site data removes chats.
               </span>
               <span>
                 {prompt.length}/{MAX_AI_PROMPT_LENGTH}

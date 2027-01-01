@@ -9,7 +9,6 @@ import {
   BookmarkCheck,
   Calendar,
   Clock,
-  Compass,
   ExternalLink,
   Flag,
   Fuel,
@@ -26,6 +25,7 @@ import {
 } from 'lucide-react';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { AdSlot } from '@/components/common/AdSlot';
+import { SpotImage } from '@/components/common/SpotImage';
 import { ADSENSE_SLOTS } from '@/config/site';
 
 const LazySidequestPosterModal = lazy(() =>
@@ -48,23 +48,14 @@ import {
   ZONE_LABELS,
 } from '@/lib/matcher';
 import { haversineKm } from '@/lib/sidequest/distance';
-import {
-  loadSavedSpotIds,
-  saveSpotIds,
-} from '@/lib/sidequest/laagListStorage';
-import {
-  EMPTY_PASSPORT,
-  loadPassport,
-  savePassport,
-  toggleVisitedStamp,
-  type PassportState,
-} from '@/lib/sidequest/passportStorage';
+import { cleanEssentialsList } from '@/lib/essentials/cleanEssentials';
+import { useSidequestTools } from '@/context/sidequestToolsHook';
 import { buildReportSpotUrl } from '@/lib/sidequest/reportLinks';
 import { applyDocumentMeta } from '@/lib/seo/meta';
 import { NotFoundPage } from './StaticPages';
 import type { EnrichedLaagSpot, EssentialKind, WeatherFit } from '@/types/spot';
 
-const VALID_IDS = new Set(enrichedSpots.map((s) => s.id));
+
 
 const WEATHER_FIT_LABELS: Record<WeatherFit, string> = {
   'rain-friendly': 'Rain-friendly',
@@ -98,31 +89,14 @@ function renderEssentialIcon(kind: EssentialKind) {
 export function SpotPage() {
   const { slug } = useParams();
   const spot = slug ? getEnrichedSpotById(slug) : undefined;
-
-  // Defer localStorage reads until after mount so SSR and client initial render match cleanly
-  const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [passport, setPassport] = useState<PassportState>(EMPTY_PASSPORT);
-  const [hydrated, setHydrated] = useState(false);
+  const {
+    savedIds,
+    savedSpots: savedSpotsList,
+    visitedSet,
+    toggleSave: toggleSaveById,
+    toggleVisited: toggleVisitedById,
+  } = useSidequestTools();
   const [posterOpen, setPosterOpen] = useState(false);
-  const [failedImgSrc, setFailedImgSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      setSavedIds(loadSavedSpotIds(VALID_IDS));
-      setPassport(loadPassport(VALID_IDS));
-      setHydrated(true);
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    saveSpotIds(savedIds);
-  }, [savedIds, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    savePassport(passport);
-  }, [passport, hydrated]);
 
   useEffect(() => {
     if (!spot) return;
@@ -156,21 +130,15 @@ export function SpotPage() {
 
   const resolved = resolveSpotImage(spot);
   const isSaved = savedIds.includes(spot.id);
-  const isVisited = passport.visited.some((v) => v.spotId === spot.id);
+  const isVisited = visitedSet.has(spot.id);
   const wazeHref = `https://waze.com/ul?ll=${spot.coords.lat.toFixed(5)},${spot.coords.lng.toFixed(5)}&navigate=yes`;
 
-  const savedSpotsList = savedIds
-    .map((id) => getEnrichedSpotById(id))
-    .filter((s): s is EnrichedLaagSpot => Boolean(s));
-
   const toggleSave = () => {
-    setSavedIds((prev) =>
-      prev.includes(spot.id) ? prev.filter((id) => id !== spot.id) : [...prev, spot.id]
-    );
+    toggleSaveById(spot.id);
   };
 
   const toggleVisited = () => {
-    setPassport((prev) => toggleVisitedStamp(prev, spot.id));
+    toggleVisitedById(spot.id);
   };
 
   return (
@@ -190,22 +158,15 @@ export function SpotPage() {
 
       <article className="space-y-6">
         <header className="overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-          <div className="relative h-64 w-full overflow-hidden bg-gradient-to-br from-[#0f2b27] to-[#1d544c] sm:h-80">
-            {resolved && failedImgSrc !== resolved.src ? (
-              <img
-                src={resolved.src}
-                alt={spot.name}
-                onError={() => setFailedImgSrc(resolved.src)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col justify-between p-6 text-white/85">
-                <Compass className="h-8 w-8 text-[var(--accent-soft)]" />
-                <span className="font-mono text-[10px] tracking-[0.08em] uppercase">
-                  {spot.coords.lat.toFixed(4)}°N · {spot.coords.lng.toFixed(4)}°E
-                </span>
-              </div>
-            )}
+          <div className="relative h-64 w-full overflow-hidden bg-[var(--bg-frame)] sm:h-80">
+            <SpotImage
+              src={resolved?.src}
+              alt={spot.name}
+              spot={spot}
+              variant="hero"
+              loading="eager"
+              className="h-full w-full"
+            />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1917]/82 via-[#0b1917]/20 to-transparent"
@@ -268,8 +229,17 @@ export function SpotPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)]"
               >
-                Google Maps &amp; Photos
+                Google Maps
                 <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${spot.coords.lat.toFixed(5)}&mlon=${spot.coords.lng.toFixed(5)}#map=15/${spot.coords.lat.toFixed(5)}/${spot.coords.lng.toFixed(5)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
+              >
+                <MapPin className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                OpenStreetMap
               </a>
               <a
                 href={wazeHref}
@@ -447,46 +417,50 @@ export function SpotPage() {
         </div>
 
         {/* Nearby Essentials */}
-        {spot.essentials && spot.essentials.length > 0 && (
-          <section className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-serif text-2xl text-[var(--ink-primary)]">
-                Nearby Essentials
-              </h2>
-              <span className="font-mono text-[10px] text-[var(--ink-muted)]">
-                OpenStreetMap pins ≤ 10 km
-              </span>
-            </div>
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {spot.essentials.slice(0, 6).map((pin) => (
-                <a
-                  key={`${pin.kind}-${pin.lat}-${pin.lng}`}
-                  href={`https://www.google.com/maps/search/?api=1&query=${pin.lat.toFixed(5)},${pin.lng.toFixed(5)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 text-xs transition hover:border-[var(--accent-primary)]"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-frame)] text-[var(--accent-primary)]">
-                      {renderEssentialIcon(pin.kind)}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium text-[var(--ink-primary)]">
-                        {pin.name}
+        {(() => {
+          const cleanedEssentials = cleanEssentialsList(spot.essentials, 6);
+          if (cleanedEssentials.length === 0) return null;
+          return (
+            <section className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-serif text-2xl text-[var(--ink-primary)]">
+                  Nearby Essentials
+                </h2>
+                <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                  OpenStreetMap pins ≤ 10 km
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {cleanedEssentials.map((pin) => (
+                  <a
+                    key={`${pin.kind}-${pin.lat}-${pin.lng}`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${pin.lat.toFixed(5)},${pin.lng.toFixed(5)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 text-xs transition hover:border-[var(--accent-primary)]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-frame)] text-[var(--accent-primary)]">
+                        {renderEssentialIcon(pin.kind)}
                       </span>
-                      <span className="block font-mono text-[10px] text-[var(--ink-muted)]">
-                        {ESSENTIAL_LABELS[pin.kind]}
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-[var(--ink-primary)]">
+                          {pin.name}
+                        </span>
+                        <span className="block font-mono text-[10px] text-[var(--ink-muted)]">
+                          {ESSENTIAL_LABELS[pin.kind]}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 font-mono text-[10px] text-[var(--ink-muted)]">
-                    {pin.distanceKm.toFixed(1)} km
-                  </span>
-                </a>
-              ))}
-            </div>
-          </section>
-        )}
+                    <span className="shrink-0 font-mono text-[10px] text-[var(--ink-muted)]">
+                      {pin.distanceKm.toFixed(1)} km
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
 
         {/* Nearby Curated Spots */}
         <AdSlot

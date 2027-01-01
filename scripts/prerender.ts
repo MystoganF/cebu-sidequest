@@ -86,7 +86,7 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       outFile: path.join(DIST_DIR, 'index.html'),
       title: `${SITE_NAME} — Curated Cebu Guide & Trip Matcher`,
       description:
-        'A curated, weather-aware field guide to 50 Cebu spots, 7 zones, and practical travel guides—beaches, mountain ridges, cafes, waterfalls, and heritage stops.',
+        `A curated, weather-aware field guide to ${enrichedSpots.length} Cebu spots, 7 zones, and practical travel guides—beaches, mountain ridges, cafes, waterfalls, and heritage stops.`,
       ogType: 'website',
       includeInSitemap: true,
       priority: '1.0',
@@ -118,7 +118,7 @@ function buildRoutes(ssr: SsrModule): RouteSpec[] {
       outFile: path.join(DIST_DIR, 'about', 'index.html'),
       title: `About ${SITE_NAME}`,
       description:
-        'Who runs Cebu Sidequest, how we curate our 50 Cebu spots across 7 zones, and how VERIFIED YYYY-MM notes are checked.',
+        `Who runs Cebu Sidequest, how we curate our ${enrichedSpots.length} Cebu spots across 7 zones, and how VERIFIED YYYY-MM notes are checked.`,
       ogType: 'website',
       includeInSitemap: true,
       priority: '0.5',

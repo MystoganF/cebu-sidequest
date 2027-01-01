@@ -1,3 +1,5 @@
+import { allSpots } from './index';
+
 export interface HeroSlide {
   id: string;
   spotId: string;
@@ -35,7 +37,7 @@ export const heroSlides: readonly HeroSlide[] = [
     spotId: 'kawasan-falls',
     eyebrow: 'Waterfalls & Forest',
     title: 'Skip the endless scroll.',
-    subtitle: 'Filter 50 vetted stops across all seven Cebu zones or ask the AI matcher.',
+    subtitle: `Filter ${allSpots.length} vetted stops across all seven Cebu zones or ask the AI matcher.`,
     image: '/images/hero/hero-03-kawasan-falls.webp',
     credit: 'MJ Tangonan · Unsplash',
     locationLabel: 'Kawasan Falls, Badian',

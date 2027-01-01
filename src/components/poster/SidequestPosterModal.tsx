@@ -296,39 +296,50 @@ export function SidequestPosterModal({
             ))}
           </div>
 
-          {spot && savedSpots.length > 0 && (
-            <div className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-white p-0.5">
-              <button
-                type="button"
-                onClick={() => setMode('spot')}
-                aria-pressed={resolvedMode === 'spot'}
-                className={`rounded-full px-3 py-1 font-mono text-[10px] transition cursor-pointer ${
-                  resolvedMode === 'spot'
-                    ? 'bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
-                    : 'text-[var(--ink-muted)]'
-                }`}
-              >
-                This spot
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('itinerary')}
-                aria-pressed={resolvedMode === 'itinerary'}
-                className={`rounded-full px-3 py-1 font-mono text-[10px] transition cursor-pointer ${
-                  resolvedMode === 'itinerary'
-                    ? 'bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
-                    : 'text-[var(--ink-muted)]'
-                }`}
-              >
-                Laag List ({savedSpots.length})
-              </button>
+          {spot && (
+            <div className="flex items-center gap-2">
+              <div className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMode('spot')}
+                  aria-pressed={resolvedMode === 'spot'}
+                  className={`rounded-full px-3 py-1 font-mono text-[10px] transition cursor-pointer ${
+                    resolvedMode === 'spot'
+                      ? 'bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
+                      : 'text-[var(--ink-muted)]'
+                  }`}
+                >
+                  This spot
+                </button>
+                <button
+                  type="button"
+                  disabled={savedSpots.length === 0}
+                  onClick={() => setMode('itinerary')}
+                  aria-pressed={resolvedMode === 'itinerary'}
+                  title={savedSpots.length === 0 ? 'Save spots to LaagList first' : 'Switch to Saved List poster'}
+                  className={`rounded-full px-3 py-1 font-mono text-[10px] transition ${
+                    savedSpots.length === 0
+                      ? 'cursor-not-allowed text-[var(--ink-muted)]/45'
+                      : resolvedMode === 'itinerary'
+                        ? 'cursor-pointer bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
+                        : 'cursor-pointer text-[var(--ink-muted)]'
+                  }`}
+                >
+                  Saved List ({savedSpots.length})
+                </button>
+              </div>
+              {savedSpots.length === 0 && (
+                <span className="hidden font-mono text-[10px] text-[var(--ink-muted)] sm:inline">
+                  Save spots to unlock itinerary poster
+                </span>
+              )}
             </div>
           )}
         </div>
 
         {/* Preview area */}
-        <div className="flex-1 overflow-auto bg-[var(--bg-frame)] p-5">
-          <div className="mx-auto flex flex-col items-center gap-3">
+        <div className="flex-1 overflow-y-auto bg-[var(--bg-frame)] p-4 sm:p-5">
+          <div className="mx-auto flex flex-col items-center gap-3 pb-2">
             {/* Capture Target */}
             <div
               ref={posterRef}

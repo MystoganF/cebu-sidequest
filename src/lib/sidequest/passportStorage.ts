@@ -9,6 +9,7 @@ const MAX_VISITED_ENTRIES = 200;
 export const PassportStampSchema = z.object({
   spotId: z.string().regex(/^[a-z0-9-]+$/),
   visitedAt: z.string().datetime(),
+  note: z.string().max(120).optional(),
 });
 
 export const PassportStateSchema = z.object({
@@ -41,7 +42,11 @@ export function sanitizePassportStamps(
   for (const stamp of stamps) {
     if (!validIds.has(stamp.spotId) || seen.has(stamp.spotId)) continue;
     seen.add(stamp.spotId);
-    result.push({ spotId: stamp.spotId, visitedAt: stamp.visitedAt });
+    result.push({
+      spotId: stamp.spotId,
+      visitedAt: stamp.visitedAt,
+      ...(stamp.note ? { note: stamp.note.slice(0, 120) } : {}),
+    });
     if (result.length >= MAX_VISITED_ENTRIES) break;
   }
 
@@ -103,6 +108,24 @@ export function toggleVisitedStamp(
       { spotId, visitedAt: new Date().toISOString() },
       ...state.visited,
     ].slice(0, MAX_VISITED_ENTRIES),
+  };
+}
+
+export function updateStampNote(
+  state: PassportState,
+  spotId: string,
+  note: string
+): PassportState {
+  const trimmed = note.trim().slice(0, 120);
+  return {
+    version: PASSPORT_SCHEMA_VERSION,
+    visited: state.visited.map((entry) =>
+      entry.spotId === spotId
+        ? trimmed
+          ? { ...entry, note: trimmed }
+          : { spotId: entry.spotId, visitedAt: entry.visitedAt }
+        : entry
+    ),
   };
 }
 
@@ -243,6 +266,12 @@ export function computePassportBadges(
       title: 'Zone Finisher',
       description: 'Complete every spot in any Cebu zone.',
       earned: zonesCompleted >= 1,
+    },
+    {
+      id: 'island-veteran',
+      title: 'Cebu Grand Roamer',
+      description: 'Log 15 visited spots or explore 5 different Cebu zones.',
+      earned: visitedSpots.length >= 15 || zonesTouched >= 5,
     },
   ];
 }

@@ -15,6 +15,7 @@ import {
   SITE_NAME,
 } from '@/config/site';
 import { buildSuggestSpotUrl } from '@/lib/sidequest/reportLinks';
+import { allSpots } from '@/data/spots';
 import { applyDocumentMeta } from '@/lib/seo/meta';
 
 export function AboutPage() {
@@ -22,7 +23,7 @@ export function AboutPage() {
     applyDocumentMeta({
       title: 'About Cebu Sidequest',
       description:
-        'Who runs Cebu Sidequest, how we curate our 50 Cebu spots across 7 zones, and how VERIFIED YYYY-MM notes are checked.',
+        `Who runs Cebu Sidequest, how we curate our ${allSpots.length} Cebu spots across 7 zones, and how VERIFIED YYYY-MM notes are checked.`,
       path: '/about',
     });
   }, []);
@@ -43,7 +44,7 @@ export function AboutPage() {
             {SITE_NAME} is an independent Cebu field guide built to cut through scattered blog posts, outdated pins, and unrealistic one-day itineraries. Every spot in our directory is organized around practical real-world decisions: how you actually get there, what the road feels like, when light and weather cooperate, and roughly what budget tier to expect.
           </p>
           <p>
-            We cover 50 curated spots across seven zones—Metro Cebu, Busay &amp; Transcentral Highway, Mactan &amp; Olango, South Cebu, North Cebu, West Cebu, and Cebu’s offshore islands—paired with live Open-Meteo weather signals, interactive OpenFreeMap pins, local trip planning tools, and original long-form guides.
+            We cover {allSpots.length} curated spots across seven zones—Metro Cebu, Busay &amp; Transcentral Highway, Mactan &amp; Olango, South Cebu, North Cebu, West Cebu, and Cebu’s offshore islands—paired with live Open-Meteo weather signals, interactive OpenFreeMap pins, local trip planning tools, and original long-form guides.
           </p>
 
           <h2 className="pt-4 font-serif text-3xl text-[var(--ink-primary)]">

@@ -469,7 +469,7 @@ export function CebuMapSection({
       </div>
 
       {/* Map canvas */}
-      <div className="relative mt-4 h-[56dvh] min-h-[340px] max-h-[500px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#dde6e3] sm:h-[500px]">
+      <div className="relative mt-4 h-[50dvh] min-h-[320px] max-h-[460px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#dde6e3] sm:h-[440px]">
         {mapError ? (
           <div className="flex h-full flex-col items-center justify-center p-6 text-center text-sm text-[var(--ink-muted)]">
             <AlertTriangle className="h-7 w-7 text-[var(--accent-sun)]" />
@@ -502,19 +502,19 @@ export function CebuMapSection({
         )}
 
         {/* Legend pill */}
-        <div className="pointer-events-none absolute left-3 top-3 hidden flex-wrap items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-white/92 px-3 py-1.5 font-mono text-[10px] text-[var(--ink-muted)] shadow-xs backdrop-blur-sm sm:flex">
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-white/92 px-3 py-1.5 font-mono text-[10px] text-[var(--ink-muted)] shadow-xs backdrop-blur-sm">
           <span className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-full bg-[#0f766e]" />
-            Zone pin
+            Spot
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-full border-2 border-[#f59e0b] bg-[#0f766e]" />
             Saved
           </span>
-          {origin && (
+          {(origin || planRoute) && (
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-[#c2410c]" />
-              Start
+              Start (S)
             </span>
           )}
         </div>

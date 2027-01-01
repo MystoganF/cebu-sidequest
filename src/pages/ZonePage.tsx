@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { AdSlot } from '@/components/common/AdSlot';
+import { SpotImage } from '@/components/common/SpotImage';
 import { ADSENSE_SLOTS } from '@/config/site';
 import { enrichedSpots, resolveSpotImage } from '@/data/enrichedSpots';
 import { getGuideBySlug } from '@/data/guides';
@@ -181,23 +182,14 @@ export function ZonePage() {
                   to={`/spot/${spot.id}`}
                   className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition hover:border-[var(--accent-primary)]"
                 >
-                  {resolved ? (
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--bg-frame)]">
-                      <img
-                        src={resolved.src}
-                        alt={spot.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex aspect-[16/10] w-full flex-col justify-between bg-gradient-to-br from-[#e7efec] to-[#d4e3de] p-4">
-                      <Compass className="h-6 w-6 text-[var(--accent-primary)]" />
-                      <span className="font-mono text-[10px] text-[var(--ink-muted)] uppercase">
-                        {spot.coords.lat.toFixed(2)}°N · {spot.coords.lng.toFixed(2)}°E
-                      </span>
-                    </div>
-                  )}
+                  <SpotImage
+                    src={resolved?.src}
+                    alt={spot.name}
+                    spot={spot}
+                    className="aspect-[16/10] w-full"
+                    imgClassName="transition duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
 
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>

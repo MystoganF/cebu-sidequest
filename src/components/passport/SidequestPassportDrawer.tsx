@@ -19,10 +19,11 @@ import {
   computePassportBadges,
   computeZoneProgress,
   parsePassportImport,
+  updateStampNote,
   type PassportState,
 } from '@/lib/sidequest/passportStorage';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import type { EnrichedLaagSpot } from '@/types/spot';
+import type { CebuZone, EnrichedLaagSpot } from '@/types/spot';
 
 interface SidequestPassportDrawerProps {
   open: boolean;
@@ -32,6 +33,7 @@ interface SidequestPassportDrawerProps {
   visitedSet: ReadonlySet<string>;
   onClose: () => void;
   onOpenSpot: (spot: EnrichedLaagSpot) => void;
+  onSelectZone?: (zone: CebuZone) => void;
   onReplacePassport: (next: PassportState) => void;
   onResetPassport: () => void;
 }
@@ -65,6 +67,7 @@ export function SidequestPassportDrawer({
   visitedSet,
   onClose,
   onOpenSpot,
+  onSelectZone,
   onReplacePassport,
   onResetPassport,
 }: SidequestPassportDrawerProps) {
@@ -251,31 +254,40 @@ export function SidequestPassportDrawer({
               </h3>
               <ul className="mt-2.5 space-y-2">
                 {zoneProgress.map((item) => (
-                  <li
-                    key={item.zone}
-                    className={`rounded-xl border bg-white p-3 ${
-                      item.completed
-                        ? 'border-[var(--accent-primary)]'
-                        : 'border-[var(--border-subtle)]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
-                        {item.completed && (
-                          <Check className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                        )}
-                        {ZONE_LABELS[item.zone]}
-                      </span>
-                      <span className="font-mono text-[10px] text-[var(--ink-muted)]">
-                        {item.visitedCount}/{item.totalCount}
-                      </span>
-                    </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-frame)]">
-                      <div
-                        className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
-                        style={{ width: `${item.pct}%` }}
-                      />
-                    </div>
+                  <li key={item.zone}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!onSelectZone) return;
+                        onClose();
+                        onSelectZone(item.zone);
+                      }}
+                      className={`w-full rounded-xl border bg-white p-3 text-left transition hover:border-[var(--accent-primary)] ${
+                        onSelectZone ? 'cursor-pointer' : ''
+                      } ${
+                        item.completed
+                          ? 'border-[var(--accent-primary)]'
+                          : 'border-[var(--border-subtle)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
+                          {item.completed && (
+                            <Check className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                          )}
+                          {ZONE_LABELS[item.zone]}
+                        </span>
+                        <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                          {item.visitedCount}/{item.totalCount}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-frame)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
+                          style={{ width: `${item.pct}%` }}
+                        />
+                      </div>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -334,7 +346,7 @@ export function SidequestPassportDrawer({
                     const spot = getEnrichedSpotById(entry.spotId);
                     if (!spot) return null;
                     return (
-                      <li key={entry.spotId} className="py-2.5">
+                      <li key={entry.spotId} className="space-y-1.5 py-2.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -355,6 +367,19 @@ export function SidequestPassportDrawer({
                             {formatStampDate(entry.visitedAt)}
                           </span>
                         </button>
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={entry.note ?? ''}
+                          onChange={(e) =>
+                            onReplacePassport(
+                              updateStampNote(passport, entry.spotId, e.target.value)
+                            )
+                          }
+                          placeholder="Optional visit note (e.g. sunset, clear water)..."
+                          aria-label={`Visit note for ${spot.name}`}
+                          className="w-full rounded-lg border border-[var(--border-subtle)]/70 bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 focus:border-[var(--accent-primary)] focus:outline-none"
+                        />
                       </li>
                     );
                   })}
@@ -402,9 +427,15 @@ export function SidequestPassportDrawer({
               </button>
             )}
 
-            <p className="font-mono text-[10px] leading-relaxed text-[var(--ink-muted)]">
-              Stored privately in your browser&apos;s localStorage. Export JSON to move stamps across devices.
-            </p>
+            {passport.visited.length >= 3 && (
+              <p className="rounded-xl border border-[var(--accent-primary)]/30 bg-[var(--accent-soft)]/50 px-3 py-2 text-[11px] text-[var(--ink-primary)]">
+                Nice streak ({passport.visited.length} stamps)! Export a quick JSON backup below so you don&apos;t lose your progress.
+              </p>
+            )}
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
+              <strong className="font-semibold">Saved locally only:</strong> Stamps are stored only in this browser. Clearing site data will erase them—export JSON regularly to keep a backup.
+            </div>
           </div>
         </aside>
       </div>

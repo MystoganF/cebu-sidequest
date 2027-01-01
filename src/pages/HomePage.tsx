@@ -1,16 +1,18 @@
-import { Fragment, Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import {
   BookOpen,
   Bookmark,
   Calendar,
+  ChevronDown,
+  ChevronUp,
   Dices,
   Languages,
   LocateFixed,
   MapPin,
-  Plus,
   RotateCcw,
   Scale,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Stamp,
@@ -19,20 +21,23 @@ import {
 import {
   enrichedSpots,
   getEnrichedHighlightSpots,
-  getEnrichedSpotById,
   holidays2027,
   resolveSpotImage,
 } from '@/data/enrichedSpots';
 import { heroSlides } from '@/data/spots/heroSlides';
 import { allGuides } from '@/data/guides';
-import { ALL_ZONE_SLUGS, ZONE_PAGE_META } from '@/data/zones/zoneMeta';
 import {
   BUDGET_LABELS,
   DEFAULT_FILTERS,
+  ZONE_LABELS,
   buildHeroCategoryRows,
   matchSpots,
   type MatcherFilters,
 } from '@/lib/matcher';
+import {
+  DIRECTORY_PAGE_SIZE,
+  getNextVisibleCount,
+} from '@/lib/sidequest/pagination';
 import type { OriginSelection } from '@/lib/routing/originPresets';
 import {
   fetchRouteEstimate,
@@ -45,37 +50,20 @@ import {
   sortSpotsForRightNow,
 } from '@/lib/sidequest/contextSort';
 import { haversineKm, requestUserLocation } from '@/lib/sidequest/distance';
-import {
-  loadSavedSpotIds,
-  saveSpotIds,
-} from '@/lib/sidequest/laagListStorage';
-import {
-  EMPTY_PASSPORT,
-  clearPassportStorage,
-  loadPassport,
-  savePassport,
-  toggleVisitedStamp,
-  type PassportState,
-} from '@/lib/sidequest/passportStorage';
 import { rollSidequest } from '@/lib/sidequest/rollSidequest';
-import {
-  buildShareableUrl,
-  parseFiltersFromUrl,
-  parseSavedIdsFromUrl,
-  replaceUrlState,
-} from '@/lib/sidequest/urlSync';
-import { buildSuggestSpotUrl } from '@/lib/sidequest/reportLinks';
+import { parseFiltersFromUrl, replaceUrlState } from '@/lib/sidequest/urlSync';
+import { useSidequestTools } from '@/context/sidequestToolsHook';
 import { applyDocumentMeta } from '@/lib/seo/meta';
 import { ADSENSE_SLOTS, SITE_DESCRIPTION, SITE_NAME } from '@/config/site';
 import { fetchSpotWeather, type SpotWeather } from '@/lib/weather/openMeteo';
-import { SiteFooter, SiteHeader } from '@/components/layout/SiteLayout';
+import { SiteFooter, SiteHeader, type SiteHeaderActions } from '@/components/layout/SiteLayout';
 import { AdSlot } from '@/components/common/AdSlot';
 import { HeroSection } from '@/components/hero/HeroSection';
 import { HighlightsSection } from '@/components/highlights/HighlightsSection';
 import { PhotoCard } from '@/components/cards/PhotoCard';
 import { FieldGuideCard } from '@/components/cards/FieldGuideCard';
 import { SuroyFab } from '@/components/ai/SuroyFab';
-import type { BudgetTier, EnrichedLaagSpot, SpotCategory } from '@/types/spot';
+import type { BudgetTier, CebuZone, EnrichedLaagSpot, SpotCategory } from '@/types/spot';
 
 // Client-only lazy load so Node SSR prerendering never evaluates maplibre-gl or worker imports
 const LazyCebuMapSection = lazy(() =>
@@ -90,26 +78,6 @@ const LazySpotDetailDrawer = lazy(() =>
     default: m.SpotDetailDrawer,
   }))
 );
-const LazyLaagListDrawer = lazy(() =>
-  import('@/components/drawer/LaagListDrawer').then((m) => ({
-    default: m.LaagListDrawer,
-  }))
-);
-const LazyQuickCompareDrawer = lazy(() =>
-  import('@/components/compare/QuickCompareDrawer').then((m) => ({
-    default: m.QuickCompareDrawer,
-  }))
-);
-const LazyPocketBisayaModal = lazy(() =>
-  import('@/components/common/PocketBisayaModal').then((m) => ({
-    default: m.PocketBisayaModal,
-  }))
-);
-const LazyCreditsModal = lazy(() =>
-  import('@/components/common/CreditsModal').then((m) => ({
-    default: m.CreditsModal,
-  }))
-);
 const LazyAiAssistantDrawer = lazy(() =>
   import('@/components/ai/AiAssistantDrawer').then((m) => ({
     default: m.AiAssistantDrawer,
@@ -120,14 +88,8 @@ const LazySidequestPosterModal = lazy(() =>
     default: m.SidequestPosterModal,
   }))
 );
-const LazySidequestPassportDrawer = lazy(() =>
-  import('@/components/passport/SidequestPassportDrawer').then((m) => ({
-    default: m.SidequestPassportDrawer,
-  }))
-);
 
 const CEBU_CENTER = { lat: 10.3157, lng: 123.8854 };
-const VALID_SPOT_IDS = new Set(enrichedSpots.map((spot) => spot.id));
 const BUDGET_KEYS = Object.keys(BUDGET_LABELS) as BudgetTier[];
 
 type SortMode = 'default' | 'now' | 'near';
@@ -157,7 +119,7 @@ function MapSkeleton({ count }: { count: number }) {
           {count} matched pin{count === 1 ? '' : 's'} across Cebu
         </h2>
       </div>
-      <div className="mt-4 flex h-[430px] w-full animate-pulse items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[#dde6e3] text-xs font-mono text-[var(--ink-muted)] sm:h-[500px]">
+      <div className="mt-4 flex h-[320px] w-full animate-pulse items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[#dde6e3] text-xs font-mono text-[var(--ink-muted)] sm:h-[440px]">
         Loading interactive Cebu map...
       </div>
     </section>
@@ -165,24 +127,37 @@ function MapSkeleton({ count }: { count: number }) {
 }
 
 export function HomePage() {
-  const [hydrated, setHydrated] = useState(false);
+  const {
+    hydrated,
+    savedIds,
+    savedSet,
+    savedSpots,
+    visitedSet,
+    compareIds,
+    compareSet,
+    toggleSave: handleToggleSave,
+    toggleVisited: handleToggleVisited,
+    toggleCompare: handleToggleCompare,
+    openLaagList,
+    openCompare,
+    openPassport,
+    openBisaya,
+    openCredits,
+    registerSpotOpener,
+    headerActions: baseHeaderActions,
+  } = useSidequestTools();
+
   const [filters, setFilters] = useState<MatcherFilters>(DEFAULT_FILTERS);
-  const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [passport, setPassport] = useState<PassportState>(EMPTY_PASSPORT);
-  const [compareIds, setCompareIds] = useState<string[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('default');
   const [origin, setOrigin] = useState<OriginSelection | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [bisayaOpen, setBisayaOpen] = useState(false);
-  const [creditsOpen, setCreditsOpen] = useState(false);
-  const [laagListOpen, setLaagListOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const [mapExpanded, setMapExpanded] = useState(false);
+  const [rainBannerDismissed, setRainBannerDismissed] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(DIRECTORY_PAGE_SIZE);
   const [aiOpen, setAiOpen] = useState(false);
-  const [passportOpen, setPassportOpen] = useState(false);
   const [posterState, setPosterState] = useState<{
     open: boolean;
     spot: EnrichedLaagSpot | null;
@@ -198,7 +173,7 @@ export function HomePage() {
     data: RouteEstimate | null;
   }>({ key: '', data: null });
 
-  // Defer localStorage & URL param hydration until after mount for clean SSR hydration
+  // Defer URL param filter hydration until after mount for clean SSR hydration
   useEffect(() => {
     applyDocumentMeta({
       title: `${SITE_NAME} — Curated Cebu Guide & Trip Matcher`,
@@ -208,10 +183,6 @@ export function HomePage() {
 
     queueMicrotask(() => {
       setFilters(parseFiltersFromUrl());
-      const fromUrl = parseSavedIdsFromUrl(VALID_SPOT_IDS);
-      setSavedIds(fromUrl !== null ? fromUrl : loadSavedSpotIds(VALID_SPOT_IDS));
-      setPassport(loadPassport(VALID_SPOT_IDS));
-      setHydrated(true);
     });
   }, []);
 
@@ -252,27 +223,8 @@ export function HomePage() {
 
   useEffect(() => {
     if (!hydrated) return;
-    saveSpotIds(savedIds);
-  }, [savedIds, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    savePassport(passport);
-  }, [passport, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
     replaceUrlState(filters, savedIds);
   }, [filters, savedIds, hydrated]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
-  }, [menuOpen]);
 
   const highlightSpots = useMemo(() => getEnrichedHighlightSpots(), []);
   const categoryRows = useMemo(() => buildHeroCategoryRows(enrichedSpots), []);
@@ -315,34 +267,6 @@ export function HomePage() {
     return base;
   }, [filters, sortMode, cebuWeather?.rainChancePct, origin, distanceMap]);
 
-  const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
-  const visitedSet = useMemo(
-    () => new Set(passport.visited.map((entry) => entry.spotId)),
-    [passport.visited]
-  );
-  const compareSet = useMemo(() => new Set(compareIds), [compareIds]);
-
-  const savedSpots = useMemo(
-    () =>
-      savedIds
-        .map((id) => getEnrichedSpotById(id))
-        .filter((spot): spot is EnrichedLaagSpot => spot !== undefined),
-    [savedIds]
-  );
-
-  const comparedSpots = useMemo(
-    () =>
-      compareIds
-        .map((id) => getEnrichedSpotById(id))
-        .filter((spot): spot is EnrichedLaagSpot => spot !== undefined),
-    [compareIds]
-  );
-
-  const shareUrl = useMemo(
-    () => (hydrated ? buildShareableUrl(filters, savedIds) : '/'),
-    [hydrated, filters, savedIds]
-  );
-
   const routeEstimate = routeKey && routeState.key === routeKey ? routeState.data : null;
   const routeLoading = Boolean(routeKey) && routeState.key !== routeKey;
 
@@ -371,6 +295,7 @@ export function HomePage() {
 
   const handleFilterChange = (patch: Partial<MatcherFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
+    setVisibleCount(DIRECTORY_PAGE_SIZE);
   };
 
   const handleSelectCategory = (category: SpotCategory) => {
@@ -378,65 +303,22 @@ export function HomePage() {
       ...prev,
       category: prev.category === category ? 'all' : category,
     }));
+    setVisibleCount(DIRECTORY_PAGE_SIZE);
     scrollToSection('directory');
   };
 
-  const handleOpenSpot = (spot: EnrichedLaagSpot) => {
+  const handleOpenSpot = useCallback((spot: EnrichedLaagSpot) => {
     setMapActiveSpot(spot);
     setSelectedSpot(spot);
-  };
+  }, []);
 
-  const handleOpenSpotById = (spotId: string) => {
-    const found = getEnrichedSpotById(spotId);
-    if (found) handleOpenSpot(found);
-  };
-
-  const handleToggleSave = (spotId: string) => {
-    setSavedIds((prev) =>
-      prev.includes(spotId) ? prev.filter((id) => id !== spotId) : [...prev, spotId]
-    );
-  };
-
-  const handleToggleVisited = (spotId: string) => {
-    setPassport((prev) => toggleVisitedStamp(prev, spotId));
-  };
-
-  const handleResetPassport = () => {
-    clearPassportStorage();
-    setPassport(EMPTY_PASSPORT);
-  };
+  useEffect(() => {
+    registerSpotOpener(handleOpenSpot);
+    return () => registerSpotOpener(null);
+  }, [registerSpotOpener, handleOpenSpot]);
 
   const handleOpenSpotPoster = (spot: EnrichedLaagSpot) => {
     setPosterState({ open: true, spot, mode: 'spot' });
-  };
-
-  const handleOpenItineraryPoster = () => {
-    setLaagListOpen(false);
-    setPosterState({ open: true, spot: null, mode: 'itinerary' });
-  };
-
-  const handleMoveSaved = (spotId: string, direction: 'up' | 'down') => {
-    setSavedIds((prev) => {
-      const idx = prev.indexOf(spotId);
-      if (idx === -1) return prev;
-      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(idx, 1);
-      if (moved) next.splice(targetIdx, 0, moved);
-      return next;
-    });
-  };
-
-  const handleToggleCompare = (spotId: string) => {
-    setCompareIds((prev) => {
-      if (prev.includes(spotId)) {
-        return prev.filter((id) => id !== spotId);
-      }
-      const next = prev.length >= 2 ? [...prev.slice(1), spotId] : [...prev, spotId];
-      if (next.length === 2) setCompareOpen(true);
-      return next;
-    });
   };
 
   const handleUseGps = async () => {
@@ -490,27 +372,41 @@ export function HomePage() {
     if (pick) handleOpenSpot(pick);
   };
 
-  const handleCompareTopTwo = () => {
-    if (savedIds.length < 2) return;
-    setCompareIds(savedIds.slice(0, 2));
-    setLaagListOpen(false);
-    setCompareOpen(true);
-  };
-
   const handleShowPlanRoute = (route: PlanRouteResult) => {
     setActivePlanRoute(route);
     setMapActiveSpot(null);
+    setMapExpanded(true);
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setAiOpen(false);
     }
-    scrollToSection('map-view');
+    window.setTimeout(() => scrollToSection('map-view'), 60);
   };
 
-  const suggestSpotUrl = buildSuggestSpotUrl();
+  const handleJumpToMap = () => {
+    setMapExpanded(true);
+    window.setTimeout(() => scrollToSection('map-view'), 60);
+  };
+
+  const isCebuRainy =
+    cebuWeather !== null &&
+    (cebuWeather.rainChancePct >= 45 || cebuWeather.weatherCode >= 51);
+
+  const visibleSpots = useMemo(
+    () => matchedSpots.slice(0, visibleCount),
+    [matchedSpots, visibleCount]
+  );
+
+  const headerActions: SiteHeaderActions = {
+    ...baseHeaderActions,
+    onOpenAi: () => setAiOpen(true),
+    onJumpToMap: handleJumpToMap,
+  };
+
+  const zoneFilterKeys = Object.keys(ZONE_LABELS) as CebuZone[];
 
   return (
     <div className="min-h-screen bg-[var(--bg-frame)]">
-      <SiteHeader />
+      <SiteHeader actions={headerActions} />
 
       <main className="mx-auto max-w-[1400px] space-y-5 p-3 sm:space-y-6 sm:p-5 lg:p-6">
         <HeroSection
@@ -520,16 +416,13 @@ export function HomePage() {
           onFilterChange={handleFilterChange}
           onApply={() => scrollToSection('directory')}
           onSelectCategory={handleSelectCategory}
-          onOpenMenu={() => setMenuOpen(true)}
-          onOpenSpot={handleOpenSpotById}
         />
 
         <HighlightsSection
           spots={highlightSpots}
-          searchQuery={filters.query}
-          onSearchQueryChange={(query) => handleFilterChange({ query })}
-          onSearchSubmit={() => scrollToSection('directory')}
+          totalSpotCount={enrichedSpots.length}
           onSelectSpot={handleOpenSpot}
+          onExploreAll={() => scrollToSection('directory')}
         />
 
         <AdSlot
@@ -538,30 +431,73 @@ export function HomePage() {
           minHeightClass="min-h-[100px]"
         />
 
-        {hydrated ? (
-          <Suspense fallback={<MapSkeleton count={matchedSpots.length} />}>
-            <LazyCebuMapSection
-              spots={matchedSpots}
-              savedSet={savedSet}
-              origin={origin}
-              activeSpot={mapActiveSpot}
-              routeEstimate={routeEstimate}
-              routeLoading={routeLoading}
-              planRoute={activePlanRoute}
-              onClearPlanRoute={() => setActivePlanRoute(null)}
-              locating={locating}
-              locationError={locationError}
-              onSelectMapSpot={setMapActiveSpot}
-              onOpenDetails={handleOpenSpot}
-              onToggleSave={handleToggleSave}
-              onSelectOrigin={handleSelectOrigin}
-              onClearOrigin={handleClearOrigin}
-              onUseGps={handleUseGps}
-            />
-          </Suspense>
-        ) : (
-          <MapSkeleton count={matchedSpots.length} />
-        )}
+        {/* Compact Map Toggle Bar + Collapsible Map Canvas */}
+        <div id="map-view" className="scroll-mt-20">
+          {!mapExpanded ? (
+            <section
+              aria-label="Interactive Cebu map preview"
+              className="flex flex-col items-start justify-between gap-4 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 sm:flex-row sm:items-center sm:px-7"
+            >
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.12em] text-[var(--accent-primary)] uppercase">
+                  <MapPin className="h-3.5 w-3.5" />
+                  Interactive Map · OpenFreeMap
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-[var(--ink-primary)]">
+                  Explore {matchedSpots.length} matched pin{matchedSpots.length === 1 ? '' : 's'} &amp; road routes across Cebu
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMapExpanded(true)}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)] whitespace-nowrap cursor-pointer"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Show map
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </section>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setMapExpanded(false)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono text-[11px] font-medium text-[var(--ink-muted)] transition hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                >
+                  Hide map
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {hydrated ? (
+                <Suspense fallback={<MapSkeleton count={matchedSpots.length} />}>
+                  <LazyCebuMapSection
+                    spots={matchedSpots}
+                    savedSet={savedSet}
+                    origin={origin}
+                    activeSpot={mapActiveSpot}
+                    routeEstimate={routeEstimate}
+                    routeLoading={routeLoading}
+                    planRoute={activePlanRoute}
+                    onClearPlanRoute={() => setActivePlanRoute(null)}
+                    locating={locating}
+                    locationError={locationError}
+                    onSelectMapSpot={setMapActiveSpot}
+                    onOpenDetails={handleOpenSpot}
+                    onToggleSave={handleToggleSave}
+                    onSelectOrigin={handleSelectOrigin}
+                    onClearOrigin={handleClearOrigin}
+                    onUseGps={handleUseGps}
+                  />
+                </Suspense>
+              ) : (
+                <MapSkeleton count={matchedSpots.length} />
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Directory Section */}
         <section
@@ -601,7 +537,7 @@ export function HomePage() {
 
               <button
                 type="button"
-                onClick={() => setLaagListOpen(true)}
+                onClick={openLaagList}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
               >
                 <Bookmark className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
@@ -633,6 +569,7 @@ export function HomePage() {
                   onClick={() => {
                     setFilters(DEFAULT_FILTERS);
                     setSortMode('default');
+                    setVisibleCount(DIRECTORY_PAGE_SIZE);
                   }}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-muted)] transition hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
@@ -643,18 +580,113 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Zone links: single horizontal swipeable rail on mobile, wrapped on desktop */}
-          <div className="no-scrollbar mt-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 snap-x md:flex-wrap md:overflow-visible">
-            {ALL_ZONE_SLUGS.map((zSlug) => (
-              <Link
-                key={zSlug}
-                to={`/zone/${zSlug}`}
-                className="shrink-0 snap-start rounded-full border border-[var(--border-subtle)] bg-white px-3.5 py-2 font-mono text-[11px] text-[var(--ink-muted)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+          {/* Primary Search + Quick Practical Pills + Zone Filter Chips */}
+          <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+              <div className="relative w-full sm:w-64 lg:w-72">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+                <input
+                  type="search"
+                  value={filters.query}
+                  onChange={(e) => handleFilterChange({ query: e.target.value })}
+                  placeholder="Search spots, towns, or vibes..."
+                  aria-label="Search Cebu spots"
+                  className="min-h-[42px] w-full rounded-full border border-[var(--border-subtle)] bg-white pl-10 pr-8 text-base text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/75 focus:border-[var(--accent-primary)] focus:outline-none sm:text-xs"
+                />
+                {filters.query && (
+                  <button
+                    type="button"
+                    onClick={() => handleFilterChange({ query: '' })}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-frame)] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  handleFilterChange({
+                    transpo:
+                      filters.transpo === 'commute-easy' ? 'all' : 'commute-easy',
+                  })
+                }
+                aria-pressed={filters.transpo === 'commute-easy'}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[11px] transition cursor-pointer ${
+                  filters.transpo === 'commute-easy'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                    : 'border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+                }`}
               >
-                {ZONE_PAGE_META[zSlug].title}
-              </Link>
-            ))}
+                Easy commute
+              </button>
+            </div>
+
+            <div
+              className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 snap-x lg:flex-wrap lg:overflow-visible"
+              role="group"
+              aria-label="Filter by zone"
+            >
+              <button
+                type="button"
+                onClick={() => handleFilterChange({ zone: 'all' })}
+                aria-pressed={filters.zone === 'all'}
+                className={`shrink-0 snap-start rounded-full px-3.5 py-2 font-mono text-[11px] transition cursor-pointer ${
+                  filters.zone === 'all'
+                    ? 'bg-[var(--ink-primary)] text-white'
+                    : 'border border-[var(--border-subtle)] bg-white text-[var(--ink-muted)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]'
+                }`}
+              >
+                All
+              </button>
+              {zoneFilterKeys.map((zKey) => {
+                const active = filters.zone === zKey;
+                return (
+                  <button
+                    key={zKey}
+                    type="button"
+                    onClick={() =>
+                      handleFilterChange({ zone: active ? 'all' : zKey })
+                    }
+                    aria-pressed={active}
+                    className={`shrink-0 snap-start rounded-full px-3.5 py-2 font-mono text-[11px] transition cursor-pointer ${
+                      active
+                        ? 'bg-[var(--ink-primary)] text-white'
+                        : 'border border-[var(--border-subtle)] bg-white text-[var(--ink-muted)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]'
+                    }`}
+                  >
+                    {ZONE_LABELS[zKey]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {/* Optional Rainy-Day 1-Tap Filter Banner */}
+          {isCebuRainy && !rainBannerDismissed && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/85 px-4 py-2.5 text-xs text-amber-950">
+              <button
+                type="button"
+                onClick={() => {
+                  handleFilterChange({ category: 'heritage' });
+                  setSortMode('now');
+                }}
+                className="inline-flex items-center gap-1.5 text-left font-medium hover:underline cursor-pointer"
+              >
+                Rainy today? Filter indoor, heritage &amp; cafe spots
+              </button>
+              <button
+                type="button"
+                onClick={() => setRainBannerDismissed(true)}
+                aria-label="Dismiss weather filter suggestion"
+                className="rounded-lg p-1 text-amber-800 hover:bg-amber-100 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Progressive disclosure: secondary filters, sort modes & trip tools */}
           {filtersExpanded && (
@@ -703,7 +735,10 @@ export function HomePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setSortMode((prev) => (prev === 'now' ? 'default' : 'now'))}
+                    onClick={() => {
+                      setSortMode((prev) => (prev === 'now' ? 'default' : 'now'));
+                      setVisibleCount(DIRECTORY_PAGE_SIZE);
+                    }}
                     aria-pressed={sortMode === 'now'}
                     className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                       sortMode === 'now'
@@ -745,7 +780,7 @@ export function HomePage() {
 
                   <button
                     type="button"
-                    onClick={() => setPassportOpen(true)}
+                    onClick={openPassport}
                     className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
                   >
                     <Stamp className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
@@ -754,7 +789,7 @@ export function HomePage() {
 
                   <button
                     type="button"
-                    onClick={() => setCompareOpen(true)}
+                    onClick={openCompare}
                     className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
                   >
                     <Scale className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
@@ -763,7 +798,7 @@ export function HomePage() {
 
                   <button
                     type="button"
-                    onClick={() => setBisayaOpen(true)}
+                    onClick={openBisaya}
                     className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] cursor-pointer"
                   >
                     <Languages className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
@@ -799,39 +834,70 @@ export function HomePage() {
               </button>
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {matchedSpots.map((spot, idx) => {
-                const resolved = resolveSpotImage(spot);
-                const distanceKm = distanceMap.get(spot.id);
-                const commonProps = {
-                  spot,
-                  distanceKm,
-                  isSaved: savedSet.has(spot.id),
-                  isCompared: compareSet.has(spot.id),
-                  onOpen: handleOpenSpot,
-                  onToggleSave: handleToggleSave,
-                  onToggleCompare: handleToggleCompare,
-                };
+            <>
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleSpots.map((spot, idx) => {
+                  const resolved = resolveSpotImage(spot);
+                  const distanceKm = distanceMap.get(spot.id);
+                  const commonProps = {
+                    spot,
+                    distanceKm,
+                    isSaved: savedSet.has(spot.id),
+                    isCompared: compareSet.has(spot.id),
+                    onOpen: handleOpenSpot,
+                    onToggleSave: handleToggleSave,
+                    onToggleCompare: handleToggleCompare,
+                  };
 
-                return (
-                  <Fragment key={spot.id}>
-                    {resolved ? (
-                      <PhotoCard {...commonProps} image={resolved} />
-                    ) : (
-                      <FieldGuideCard {...commonProps} />
-                    )}
-                    {idx === 11 && matchedSpots.length >= 12 && (
-                      <AdSlot
-                        slotId={ADSENSE_SLOTS.directory}
-                        format="auto"
-                        minHeightClass="min-h-[120px]"
-                        className="col-span-full"
-                      />
-                    )}
-                  </Fragment>
-                );
-              })}
-            </div>
+                  return (
+                    <Fragment key={spot.id}>
+                      {resolved ? (
+                        <PhotoCard {...commonProps} image={resolved} />
+                      ) : (
+                        <FieldGuideCard {...commonProps} />
+                      )}
+                      {idx === 11 && visibleSpots.length >= 12 && (
+                        <AdSlot
+                          slotId={ADSENSE_SLOTS.directory}
+                          format="auto"
+                          minHeightClass="min-h-[120px]"
+                          className="col-span-full"
+                        />
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </div>
+
+              {/* Pagination Controls */}
+              <div className="mt-8 flex flex-col items-center gap-3 border-t border-[var(--border-subtle)]/70 pt-6">
+                <p className="font-mono text-[11px] text-[var(--ink-muted)]">
+                  Showing {visibleSpots.length} of {matchedSpots.length} spot{matchedSpots.length === 1 ? '' : 's'}
+                </p>
+                {visibleSpots.length < matchedSpots.length && (
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVisibleCount((prev) =>
+                          getNextVisibleCount(prev, matchedSpots.length)
+                        )
+                      }
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-primary)] cursor-pointer"
+                    >
+                      Show {Math.min(DIRECTORY_PAGE_SIZE, matchedSpots.length - visibleSpots.length)} more ({visibleSpots.length} of {matchedSpots.length} shown)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount(matchedSpots.length)}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-subtle)] bg-white px-5 py-2.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
+                    >
+                      Show all ({matchedSpots.length})
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </section>
 
@@ -878,148 +944,8 @@ export function HomePage() {
           </div>
         </section>
 
-        <SiteFooter onOpenCredits={() => setCreditsOpen(true)} />
+        <SiteFooter onOpenCredits={openCredits} />
       </main>
-
-      {/* Slide-over navigation menu */}
-      {menuOpen && (
-        <div
-          className="fixed inset-0 z-40 flex justify-end bg-black/35 backdrop-blur-xs"
-          onClick={() => setMenuOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-        >
-          <div
-            className="flex h-full w-full max-w-xs flex-col justify-between bg-[var(--bg-surface)] p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs tracking-[0.14em] text-[var(--ink-primary)] uppercase">
-                  Cebu Sidequest
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Close menu"
-                  className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--bg-frame)] cursor-pointer"
-                >
-                  <X className="h-4.5 w-4.5" />
-                </button>
-              </div>
-              <nav className="mt-8 space-y-1.5 text-sm font-medium text-[var(--ink-primary)]">
-                <a
-                  href="#highlights"
-                  onClick={() => setMenuOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--bg-frame)]"
-                >
-                  Featured Highlights
-                </a>
-                <a
-                  href="#map-view"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[var(--bg-frame)]"
-                >
-                  <MapPin className="h-4 w-4 text-[var(--accent-primary)]" />
-                  Interactive Map
-                </a>
-                <a
-                  href="#directory"
-                  onClick={() => setMenuOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--bg-frame)]"
-                >
-                  All 50 Cebu Spots
-                </a>
-                <Link
-                  to="/guides"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[var(--bg-frame)]"
-                >
-                  <BookOpen className="h-4 w-4 text-[var(--accent-primary)]" />
-                  Travel Guides
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setLaagListOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
-                >
-                  <Bookmark className="h-4 w-4 text-[var(--accent-primary)]" />
-                  Laag List ({savedIds.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setCompareOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
-                >
-                  <Scale className="h-4 w-4 text-[var(--accent-primary)]" />
-                  Quick Compare ({compareIds.length}/2)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setAiOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
-                >
-                  <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" />
-                  AI Assistant (Migo)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setPassportOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
-                >
-                  <Stamp className="h-4 w-4 text-[var(--accent-primary)]" />
-                  Sidequest Passport ({visitedSet.size}/{enrichedSpots.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setBisayaOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
-                >
-                  <Languages className="h-4 w-4 text-[var(--accent-primary)]" />
-                  Pocket Bisaya &amp; Terms
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setCreditsOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)] cursor-pointer"
-                >
-                  Credits &amp; Data Sources
-                </button>
-                <a
-                  href={suggestSpotUrl}
-                  onClick={() => setMenuOpen(false)}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-frame)]"
-                >
-                  <Plus className="h-4 w-4 text-[var(--accent-primary)]" />
-                  Suggest a spot
-                </a>
-              </nav>
-            </div>
-            <p className="font-mono text-[10px] leading-relaxed text-[var(--ink-muted)]">
-              Curated Cebu field guide · Local-first tools &amp; live weather signals.
-            </p>
-          </div>
-        </div>
-      )}
 
       {selectedSpot && (
         <Suspense fallback={null}>
@@ -1028,64 +954,18 @@ export function HomePage() {
             origin={origin}
             routeEstimate={routeEstimate}
             routeLoading={routeLoading}
+            locatingOrigin={locating}
             isSaved={savedSet.has(selectedSpot.id)}
             isCompared={compareSet.has(selectedSpot.id)}
             isVisited={visitedSet.has(selectedSpot.id)}
+            onSelectOrigin={handleSelectOrigin}
+            onUseGps={handleUseGps}
             onToggleSave={handleToggleSave}
             onToggleCompare={handleToggleCompare}
             onToggleVisited={handleToggleVisited}
             onOpenPoster={handleOpenSpotPoster}
-            onJumpToMap={() => scrollToSection('map-view')}
+            onJumpToMap={handleJumpToMap}
             onClose={() => setSelectedSpot(null)}
-          />
-        </Suspense>
-      )}
-
-      {laagListOpen && (
-        <Suspense fallback={null}>
-          <LazyLaagListDrawer
-            open={laagListOpen}
-            spots={savedSpots}
-            shareUrl={shareUrl}
-            onClose={() => setLaagListOpen(false)}
-            onOpenSpot={handleOpenSpot}
-            onMoveSpot={handleMoveSaved}
-            onRemoveSpot={handleToggleSave}
-            onClearAll={() => setSavedIds([])}
-            onCompareTopTwo={handleCompareTopTwo}
-            onOpenPoster={handleOpenItineraryPoster}
-          />
-        </Suspense>
-      )}
-
-      {compareOpen && (
-        <Suspense fallback={null}>
-          <LazyQuickCompareDrawer
-            open={compareOpen}
-            spots={comparedSpots}
-            userLocation={origin?.point ?? null}
-            onClose={() => setCompareOpen(false)}
-            onOpenSpot={handleOpenSpot}
-            onRemove={(id) => setCompareIds((prev) => prev.filter((item) => item !== id))}
-            onClear={() => setCompareIds([])}
-          />
-        </Suspense>
-      )}
-
-      {bisayaOpen && (
-        <Suspense fallback={null}>
-          <LazyPocketBisayaModal
-            open={bisayaOpen}
-            onClose={() => setBisayaOpen(false)}
-          />
-        </Suspense>
-      )}
-
-      {creditsOpen && (
-        <Suspense fallback={null}>
-          <LazyCreditsModal
-            open={creditsOpen}
-            onClose={() => setCreditsOpen(false)}
           />
         </Suspense>
       )}
@@ -1120,22 +1000,6 @@ export function HomePage() {
             onClose={() =>
               setPosterState((prev) => ({ ...prev, open: false }))
             }
-          />
-        </Suspense>
-      )}
-
-      {passportOpen && (
-        <Suspense fallback={null}>
-          <LazySidequestPassportDrawer
-            open={passportOpen}
-            spots={enrichedSpots}
-            validSpotIds={VALID_SPOT_IDS}
-            passport={passport}
-            visitedSet={visitedSet}
-            onClose={() => setPassportOpen(false)}
-            onOpenSpot={handleOpenSpot}
-            onReplacePassport={setPassport}
-            onResetPassport={handleResetPassport}
           />
         </Suspense>
       )}

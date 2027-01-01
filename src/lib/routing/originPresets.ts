@@ -33,6 +33,12 @@ export const CEBU_ORIGIN_PRESETS: readonly OriginSelection[] = [
     kind: 'preset',
   },
   {
+    label: 'Cebu Pier 1',
+    sublabel: 'Bohol & Camotes Ferry Terminal',
+    point: { lat: 10.2932, lng: 123.9073 },
+    kind: 'preset',
+  },
+  {
     label: 'Mactan-Cebu Airport',
     sublabel: 'Lapu-Lapu City',
     point: { lat: 10.3075, lng: 123.9794 },

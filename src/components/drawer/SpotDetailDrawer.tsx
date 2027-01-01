@@ -6,10 +6,8 @@ import {
   Bookmark,
   BookmarkCheck,
   Calendar,
-  Camera,
   Clock,
   CloudSun,
-  Compass,
   Droplets,
   ExternalLink,
   Flag,
@@ -34,6 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { resolveSpotImage } from '@/data/enrichedSpots';
+import { SpotImage } from '@/components/common/SpotImage';
 import {
   BEST_TIME_LABELS,
   BUDGET_LABELS,
@@ -43,7 +42,11 @@ import {
   VIBE_LABELS,
   ZONE_LABELS,
 } from '@/lib/matcher';
-import type { OriginSelection } from '@/lib/routing/originPresets';
+import {
+  CEBU_ORIGIN_PRESETS,
+  type OriginSelection,
+} from '@/lib/routing/originPresets';
+import { cleanEssentialsList } from '@/lib/essentials/cleanEssentials';
 import {
   formatDurationMin,
   type RouteEstimate,
@@ -59,9 +62,12 @@ interface SpotDetailDrawerProps {
   origin: OriginSelection | null;
   routeEstimate: RouteEstimate | null;
   routeLoading: boolean;
+  locatingOrigin?: boolean;
   isSaved: boolean;
   isCompared: boolean;
   isVisited: boolean;
+  onSelectOrigin?: (origin: OriginSelection) => void;
+  onUseGps?: () => void;
   onToggleSave: (spotId: string) => void;
   onToggleCompare: (spotId: string) => void;
   onToggleVisited: (spotId: string) => void;
@@ -105,9 +111,12 @@ export function SpotDetailDrawer({
   origin,
   routeEstimate,
   routeLoading,
+  locatingOrigin = false,
   isSaved,
   isCompared,
   isVisited,
+  onSelectOrigin,
+  onUseGps,
   onToggleSave,
   onToggleCompare,
   onToggleVisited,
@@ -120,7 +129,6 @@ export function SpotDetailDrawer({
     data: null,
     failed: false,
   });
-  const [failedImgSrc, setFailedImgSrc] = useState<string | null>(null);
 
   useEffect(() => {
     if (!spot) return;
@@ -173,12 +181,19 @@ export function SpotDetailDrawer({
   const weatherLoading = weatherState.spotId !== spot.id;
   const weatherFailed = weatherState.spotId === spot.id && weatherState.failed;
 
+  const isRainyDryRisk =
+    weather !== null &&
+    spot.weatherFit === 'best-dry' &&
+    (weather.rainChancePct >= 45 || weather.weatherCode >= 51);
+
   const showWeatherAdvisory =
     weather !== null &&
     (weather.rainChancePct >= 60 ||
       weather.weatherCode >= 61 ||
       (weather.waveHeightM !== undefined && weather.waveHeightM >= 1.5) ||
       weather.windSpeedKmh >= 35);
+
+  const cleanedEssentials = cleanEssentialsList(spot.essentials, 6);
 
   const mapsHref = toSafeHref(spot.googleMapsUrl);
   const wazeHref = `https://waze.com/ul?ll=${spot.coords.lat.toFixed(5)},${spot.coords.lng.toFixed(5)}&navigate=yes`;
@@ -201,23 +216,15 @@ export function SpotDetailDrawer({
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
           {/* Header visual */}
-          <div className="relative h-60 w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0f2b27] to-[#1d544c] sm:h-68">
-            {resolved && failedImgSrc !== resolved.src ? (
-              <img
-                src={resolved.src}
-                alt={spot.name}
-                onError={() => setFailedImgSrc(resolved.src)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col justify-between p-6 text-white/85">
-                <Compass className="h-8 w-8 text-[var(--accent-soft)]" />
-                <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-[10px] tracking-[0.06em] uppercase backdrop-blur-xs">
-                  <Camera className="h-3 w-3" />
-                  Live photos available on Google Maps
-                </div>
-              </div>
-            )}
+          <div className="relative aspect-[16/10] max-h-72 w-full shrink-0 overflow-hidden bg-[var(--bg-frame)]">
+            <SpotImage
+              src={resolved?.src}
+              alt={spot.name}
+              spot={spot}
+              variant="hero"
+              loading="eager"
+              className="h-full w-full"
+            />
 
             <div
               aria-hidden="true"
@@ -371,7 +378,7 @@ export function SpotDetailDrawer({
 
               {!origin ? (
                 <p className="mt-2 text-xs text-[var(--ink-muted)]">
-                  Pick a starting hub, search an address, or use GPS in the map section to see estimated distance and drive time.
+                  Choose a quick starting hub below or use GPS to see estimated distance and drive time:
                 </p>
               ) : routeLoading ? (
                 <p className="mt-2 text-xs text-[var(--ink-muted)]">
@@ -402,6 +409,38 @@ export function SpotDetailDrawer({
                   </ul>
                 </div>
               ) : null}
+
+              {(onSelectOrigin || onUseGps) && (
+                <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)]/70 pt-3">
+                  {CEBU_ORIGIN_PRESETS.map((preset) => {
+                    const active = origin?.label === preset.label;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => onSelectOrigin?.(preset)}
+                        className={`rounded-full px-2.5 py-1 font-mono text-[10px] transition cursor-pointer ${
+                          active
+                            ? 'bg-[var(--ink-primary)] text-white'
+                            : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                  {onUseGps && (
+                    <button
+                      type="button"
+                      disabled={locatingOrigin}
+                      onClick={onUseGps}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--accent-primary)] transition hover:bg-[var(--accent-primary)] hover:text-white disabled:opacity-60 cursor-pointer"
+                    >
+                      {locatingOrigin ? 'Locating...' : 'Use GPS'}
+                    </button>
+                  )}
+                </div>
+              )}
             </section>
 
             {/* Category / Vibe / Best Time tags */}
@@ -485,6 +524,15 @@ export function SpotDetailDrawer({
                       )}
                     </div>
                   </div>
+
+                  {isRainyDryRisk && (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      <span>
+                        Rain/drizzle reported — check slip risk &amp; water levels before committing to this spot.
+                      </span>
+                    </div>
+                  )}
 
                   {showWeatherAdvisory && (
                     <div className="flex items-start gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-[11px] leading-relaxed text-orange-950">
@@ -601,7 +649,7 @@ export function SpotDetailDrawer({
             </section>
 
             {/* Nearby Essentials (Overpass cache) */}
-            {spot.essentials && spot.essentials.length > 0 && (
+            {cleanedEssentials.length > 0 && (
               <section>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-mono text-[10px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
@@ -612,7 +660,7 @@ export function SpotDetailDrawer({
                   </span>
                 </div>
                 <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {spot.essentials.slice(0, 6).map((pin) => {
+                  {cleanedEssentials.map((pin) => {
                     const meta = ESSENTIAL_META[pin.kind];
                     const pinHref = `https://www.google.com/maps/search/?api=1&query=${pin.lat.toFixed(5)},${pin.lng.toFixed(5)}`;
                     return (

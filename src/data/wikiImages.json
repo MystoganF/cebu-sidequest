@@ -30,20 +30,6 @@
     "license": "Free License (check source)",
     "sourcePage": "https://en.wikipedia.org/wiki/Cebu%E2%80%93Cordova_Link_Expressway"
   },
-  "mountain-view-park": {
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Chixboy_Busay_June_2025_001.jpg/960px-Chixboy_Busay_June_2025_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "artist": "Martin Michlmayr",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Chixboy_Busay_June_2025_001.jpg"
-  },
-  "buwakan-ni-alejandra": {
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Felixbertos_2022_04_001.jpg/960px-Felixbertos_2022_04_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "artist": "Martin Michlmayr",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Felixbertos_2022_04_001.jpg"
-  },
   "olango-wildlife-sanctuary": {
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Wildlife_Sanctuary_in_Olango_Island.jpg/960px-Wildlife_Sanctuary_in_Olango_Island.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "artist": "Wikimedia Commons Contributor",
@@ -56,13 +42,6 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Olango_Island.jpg"
-  },
-  "marigondon-beach-strip": {
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Basak-Marigondon_Road_in_Lapu-Lapu_City_%282023-12-03%29.jpg/960px-Basak-Marigondon_Road_in_Lapu-Lapu_City_%282023-12-03%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "artist": "PaulGorduiz106",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Basak-Marigondon_Road_in_Lapu-Lapu_City_(2023-12-03).jpg"
   },
   "white-beach-moalboal": {
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/White_Beach_Moalboal.JPG/960px-White_Beach_Moalboal.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -90,12 +69,6 @@
     "artist": "Wikimedia Commons Contributor",
     "license": "Free License (check source)",
     "sourcePage": "https://en.wikipedia.org/wiki/Simala_Shrine"
-  },
-  "carcar-heritage-rotunda": {
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Carcar_New_City_Hall.jpg/960px-Carcar_New_City_Hall.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "Free License (check source)",
-    "sourcePage": "https://en.wikipedia.org/wiki/Carcar"
   },
   "boljoon-patrocinio-church": {
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Boljoon_Church%2C_Cebu.jpg/960px-Boljoon_Church%2C_Cebu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",

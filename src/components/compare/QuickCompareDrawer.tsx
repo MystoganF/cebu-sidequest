@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { ExternalLink, Scale, Sunset, Trash2, X } from 'lucide-react';
+import { resolveSpotImage } from '@/data/enrichedSpots';
+import { SpotImage } from '@/components/common/SpotImage';
 import {
   BEST_TIME_LABELS,
   BUDGET_LABELS,
@@ -142,9 +144,15 @@ export function QuickCompareDrawer({
                 return (
                   <div
                     key={spot.id}
-                    className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-white p-4"
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white p-4"
                   >
                     <div>
+                      <SpotImage
+                        src={resolveSpotImage(spot)?.src}
+                        alt={spot.name}
+                        spot={spot}
+                        className="mb-3 aspect-[4/3] w-full rounded-xl border border-[var(--border-subtle)]/70"
+                      />
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="font-mono text-[10px] tracking-[0.08em] text-[var(--accent-primary)] uppercase">
@@ -279,6 +287,12 @@ export function QuickCompareDrawer({
               )}
             </div>
           )}
+        </div>
+
+        <div className="border-t border-[var(--border-subtle)] bg-white px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
+            <strong className="font-semibold text-[var(--ink-primary)]">Local session only:</strong> Compare selections stay in this browser tab and are not synced to an account.
+          </p>
         </div>
       </aside>
     </div>

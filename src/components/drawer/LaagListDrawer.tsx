@@ -10,6 +10,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { resolveSpotImage } from '@/data/enrichedSpots';
+import { SpotImage } from '@/components/common/SpotImage';
 import { BUDGET_LABELS, ZONE_LABELS } from '@/lib/matcher';
 import type { EnrichedLaagSpot } from '@/types/spot';
 
@@ -130,6 +132,14 @@ export function LaagListDrawer({
                     {idx + 1}
                   </span>
 
+                  <SpotImage
+                    src={resolveSpotImage(spot)?.src}
+                    alt={spot.name}
+                    spot={spot}
+                    variant="compact"
+                    className="h-11 w-14 shrink-0 rounded-xl border border-[var(--border-subtle)]/70"
+                  />
+
                   <button
                     type="button"
                     onClick={() => {
@@ -232,9 +242,9 @@ export function LaagListDrawer({
               </button>
             )}
           </div>
-          <p className="font-mono text-[10px] leading-relaxed text-[var(--ink-muted)]">
-            No account needed — lists stay in localStorage and travel inside the copied link.
-          </p>
+          <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
+            <strong className="font-semibold">Saved locally only:</strong> Your list stays in this browser with no account sync. Clearing browser data erases it—copy the share link to back it up.
+          </div>
         </div>
       </aside>
     </div>

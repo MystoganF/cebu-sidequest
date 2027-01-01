@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Bookmark,
   BookmarkCheck,
@@ -7,7 +6,7 @@ import {
 import type { ResolvedSpotImage } from '@/data/enrichedSpots';
 import { BUDGET_LABELS, TRANSPO_LABELS, ZONE_LABELS } from '@/lib/matcher';
 import { formatDistanceKm } from '@/lib/sidequest/distance';
-import { FieldGuideCard } from './FieldGuideCard';
+import { SpotImage } from '@/components/common/SpotImage';
 import type { SpotCardProps } from './spotCardMeta';
 
 interface PhotoCardProps extends SpotCardProps {
@@ -24,22 +23,6 @@ export function PhotoCard({
   onToggleSave,
   onToggleCompare,
 }: PhotoCardProps) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-
-  if (failedSrc === image.src) {
-    return (
-      <FieldGuideCard
-        spot={spot}
-        distanceKm={distanceKm}
-        isSaved={isSaved}
-        isCompared={isCompared}
-        onOpen={onOpen}
-        onToggleSave={onToggleSave}
-        onToggleCompare={onToggleCompare}
-      />
-    );
-  }
-
   return (
     <article
       onClick={() => onOpen(spot)}
@@ -54,12 +37,13 @@ export function PhotoCard({
       aria-label={`Open details for ${spot.name}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition hover:border-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40 cursor-pointer"
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-frame)]">
-        <img
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-frame)]">
+        <SpotImage
           src={image.src}
           alt={spot.name}
-          onError={() => setFailedSrc(image.src)}
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          spot={spot}
+          className="h-full w-full"
+          imgClassName="transition duration-500 group-hover:scale-105"
           loading="lazy"
         />
 

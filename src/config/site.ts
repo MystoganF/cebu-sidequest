@@ -1,3 +1,5 @@
+import { allSpots } from '@/data/spots';
+
 export const SITE_NAME = 'Cebu Sidequest';
 
 const RAW_SITE_URL =
@@ -36,7 +38,7 @@ export const ADSENSE_SLOTS = {
 } as const;
 
 export const SITE_DESCRIPTION =
-  'A curated, weather-aware field guide to 50 Cebu spots, 7 zones, and practical travel guides—beaches, mountain ridges, cafes, waterfalls, and heritage stops.';
+  `A curated, weather-aware field guide to ${allSpots.length} Cebu spots, 7 zones, and practical travel guides—beaches, mountain ridges, cafes, waterfalls, and heritage stops.`;
 
 export function buildCanonicalUrl(pathname: string): string {
   const clean = pathname.startsWith('/') ? pathname : `/${pathname}`;

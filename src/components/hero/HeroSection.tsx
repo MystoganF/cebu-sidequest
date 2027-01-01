@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   Bike,
   Clock,
-  Compass,
   MapPin,
-  Menu,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import type { HeroSlide } from '@/data/spots/heroSlides';
@@ -32,8 +31,6 @@ interface HeroSectionProps {
   onFilterChange: (patch: Partial<MatcherFilters>) => void;
   onApply: () => void;
   onSelectCategory: (category: SpotCategory) => void;
-  onOpenMenu: () => void;
-  onOpenSpot: (spotId: string) => void;
 }
 
 const ZONE_KEYS = Object.keys(ZONE_LABELS) as CebuZone[];
@@ -70,11 +67,10 @@ export function HeroSection({
   onFilterChange,
   onApply,
   onSelectCategory,
-  onOpenMenu,
-  onOpenSpot,
 }: HeroSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [openDropdown, setOpenDropdown] = useState<OpenDropdownKey>(null);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const toggleDropdown = (key: Exclude<OpenDropdownKey, null>) => {
     setOpenDropdown((prev) => (prev === key ? null : key));
@@ -91,13 +87,15 @@ export function HeroSection({
   const activeSlide = slides[activeIndex] ?? slides[0];
   const nextIndex = slides.length > 0 ? (activeIndex + 1) % slides.length : 0;
   const nextSlide = slides[nextIndex];
+  const extraFilterCount =
+    (filters.bestTime !== 'all' ? 1 : 0) + (filters.transpo !== 'all' ? 1 : 0);
 
   if (!activeSlide) return null;
 
   return (
     <section
       aria-label="Explore Cebu Sidequest"
-      className="relative flex min-h-[600px] lg:min-h-[680px] flex-col justify-between overflow-hidden rounded-[28px] bg-[#0f2421] shadow-[0_24px_60px_-24px_rgba(17,28,26,0.22)]"
+      className="relative flex min-h-[460px] flex-col justify-between overflow-hidden rounded-[28px] bg-[#0f2421] shadow-[0_24px_60px_-24px_rgba(17,28,26,0.22)] sm:min-h-[520px] lg:min-h-[560px]"
     >
       {/* Cross-fading full-bleed backgrounds */}
       {slides.map((slide, idx) => (
@@ -112,107 +110,91 @@ export function HeroSection({
         />
       ))}
 
-      {/* Directional contrast scrims so white serif text stays crisp on bright skies */}
+      {/* Directional contrast scrims */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b1917]/70 via-[#0b1917]/28 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b1917]/74 via-[#0b1917]/32 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1917]/72 via-transparent to-[#0b1917]/32"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1917]/76 via-transparent to-[#0b1917]/28"
       />
 
-      {/* Top overlay header */}
-      <header className="relative z-10 flex items-center justify-between px-6 pt-6 sm:px-9 sm:pt-7">
-        <button
-          type="button"
-          onClick={() => onOpenSpot(activeSlide.spotId)}
-          className="inline-flex items-center gap-2.5 text-white transition hover:opacity-85 cursor-pointer"
-        >
-          <Compass className="h-4.5 w-4.5 text-[var(--accent-soft)]" />
-          <span className="text-[11px] font-semibold tracking-[0.22em] uppercase">
-            Cebu Sidequest
-          </span>
-        </button>
+      {/* Photo credit */}
+      <span className="pointer-events-none absolute right-5 top-4 z-10 hidden font-mono text-[10px] text-white/65 sm:block">
+        Photo: {activeSlide.credit}
+      </span>
 
-        <button
-          type="button"
-          onClick={onOpenMenu}
-          aria-label="Open menu"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25 cursor-pointer"
-        >
-          <Menu className="h-4.5 w-4.5" />
-        </button>
-      </header>
-
-      {/* Main content area */}
-      <div className="relative z-10 flex flex-1 flex-col justify-between gap-10 px-6 pb-6 pt-12 sm:px-9 sm:pb-7 lg:pt-14">
-        {/* Hero Headline */}
-        <div className="max-w-2xl">
-          <p className="mb-3 font-mono text-[11px] tracking-[0.14em] text-white/80 uppercase">
-            {activeSlide.eyebrow} · {activeSlide.locationLabel}
-          </p>
-          <h1 className="font-serif text-5xl font-normal leading-[1.01] tracking-[-0.02em] text-white sm:text-6xl lg:text-[74px]">
-            {activeSlide.title}
-          </h1>
-          <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/88 sm:text-[15px]">
-            {activeSlide.subtitle}
-          </p>
-        </div>
-
-        {/* Lower row: category counts left + next slide preview right */}
-        <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
-          <ul
-            aria-label="Browse by category"
-            className="w-full max-w-[270px] divide-y divide-white/20 border-y border-white/20"
-          >
-            {categoryRows.map((row) => {
-              const isSelected = filters.category === row.category;
-              return (
-                <li key={row.category}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectCategory(row.category)}
-                    className={`flex w-full items-center justify-between py-2.5 text-left text-[13px] transition cursor-pointer ${
-                      isSelected
-                        ? 'font-semibold text-[var(--accent-soft)]'
-                        : 'text-white/90 hover:text-white'
-                    }`}
-                  >
-                    <span>{row.label}</span>
-                    <span className="font-mono text-xs tabular-nums text-white/75">
-                      {row.count}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+      {/* Main hero content */}
+      <div className="relative z-10 flex flex-1 flex-col justify-end gap-6 px-5 pb-6 pt-10 sm:px-9 sm:pb-7 lg:pt-12">
+        <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <p className="mb-2.5 font-mono text-[11px] tracking-[0.14em] text-white/80 uppercase">
+              {activeSlide.eyebrow} · {activeSlide.locationLabel}
+            </p>
+            <h1 className="font-serif text-4xl font-normal leading-[1.03] tracking-[-0.02em] text-white sm:text-6xl lg:text-[68px]">
+              {activeSlide.title}
+            </h1>
+            <p className="mt-3.5 max-w-md text-sm leading-relaxed text-white/90 sm:text-[15px]">
+              {activeSlide.subtitle}
+            </p>
+          </div>
 
           {nextSlide && (
             <button
               type="button"
               onClick={() => setActiveIndex(nextIndex)}
               aria-label={`Preview next highlight: ${nextSlide.locationLabel}`}
-              className="group relative hidden aspect-[16/10] w-[220px] shrink-0 overflow-hidden rounded-2xl border border-white/30 shadow-xl transition hover:scale-[1.02] sm:block lg:w-[252px] cursor-pointer"
+              className="group relative hidden aspect-[16/10] w-[208px] shrink-0 overflow-hidden rounded-2xl border border-white/30 shadow-xl transition hover:scale-[1.02] lg:block cursor-pointer"
             >
               <img
                 src={nextSlide.image}
                 alt={nextSlide.locationLabel}
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-              <span className="absolute bottom-2.5 left-3 right-3 truncate text-left font-mono text-[10px] tracking-[0.06em] text-white/95 uppercase">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <span className="absolute bottom-2 left-3 right-3 truncate text-left font-mono text-[10px] tracking-[0.06em] text-white/95 uppercase">
                 Next · {nextSlide.locationLabel}
               </span>
             </button>
           )}
         </div>
+
+        {/* Slim single-row category pills */}
+        <div
+          aria-label="Browse by category"
+          className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 snap-x"
+        >
+          {categoryRows.map((row) => {
+            const isSelected = filters.category === row.category;
+            return (
+              <button
+                key={row.category}
+                type="button"
+                onClick={() => onSelectCategory(row.category)}
+                className={`inline-flex shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium backdrop-blur-md transition cursor-pointer ${
+                  isSelected
+                    ? 'border-white bg-white text-[var(--ink-primary)]'
+                    : 'border-white/28 bg-white/14 text-white hover:bg-white/24'
+                }`}
+              >
+                <span>{row.label}</span>
+                <span
+                  className={`font-mono text-[10px] tabular-nums ${
+                    isSelected ? 'text-[var(--accent-primary)]' : 'text-white/75'
+                  }`}
+                >
+                  {row.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Bottom frosted-glass Option A filter dock */}
+      {/* Streamlined bottom frosted-glass dock: Zone + Vibe + More filters + CTA */}
       <div className="relative z-20 border-t border-white/25 bg-white/15 px-4 py-3.5 backdrop-blur-xl sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(4,minmax(0,1fr))_auto] md:items-center md:gap-0">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] lg:items-center lg:gap-0">
           <FilterDropdown
             label="Zone"
             value={filters.zone}
@@ -222,19 +204,7 @@ export function HeroSection({
             onToggle={() => toggleDropdown('zone')}
             onClose={() => setOpenDropdown(null)}
             onChange={(zone) => onFilterChange({ zone })}
-            className="md:border-r md:border-white/20 md:pr-5"
-          />
-
-          <FilterDropdown
-            label="Best time"
-            value={filters.bestTime}
-            options={TIME_OPTIONS}
-            icon={<Clock className="h-3.5 w-3.5" />}
-            open={openDropdown === 'time'}
-            onToggle={() => toggleDropdown('time')}
-            onClose={() => setOpenDropdown(null)}
-            onChange={(bestTime) => onFilterChange({ bestTime })}
-            className="md:border-r md:border-white/20 md:px-5"
+            className="lg:border-r lg:border-white/20 lg:pr-5"
           />
 
           <FilterDropdown
@@ -246,39 +216,62 @@ export function HeroSection({
             onToggle={() => toggleDropdown('vibe')}
             onClose={() => setOpenDropdown(null)}
             onChange={(vibe) => onFilterChange({ vibe })}
-            className="md:border-r md:border-white/20 md:px-5"
+            className="lg:border-r lg:border-white/20 lg:px-5"
           />
 
-          <FilterDropdown
-            label="Transpo"
-            value={filters.transpo}
-            options={TRANSPO_OPTIONS}
-            icon={<Bike className="h-3.5 w-3.5" />}
-            open={openDropdown === 'transpo'}
-            onToggle={() => toggleDropdown('transpo')}
-            onClose={() => setOpenDropdown(null)}
-            onChange={(transpo) => onFilterChange({ transpo })}
-            className="md:px-5"
-          />
+          <button
+            type="button"
+            onClick={() => setShowMoreFilters((prev) => !prev)}
+            aria-expanded={showMoreFilters}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-white/12 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/22 sm:col-span-1 lg:ml-4 whitespace-nowrap cursor-pointer"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            More filters
+            {extraFilterCount > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 font-mono text-[10px] font-semibold text-[var(--ink-primary)]">
+                {extraFilterCount}
+              </span>
+            )}
+          </button>
 
-          {/* CTA */}
           <button
             type="button"
             onClick={() => {
               setOpenDropdown(null);
               onApply();
             }}
-            className="col-span-2 mt-1 rounded-xl bg-white px-7 py-3.5 text-sm font-semibold text-[var(--ink-primary)] shadow-sm transition hover:bg-[#eef3f1] md:col-span-1 md:ml-4 md:mt-0 whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[var(--ink-primary)] shadow-sm transition hover:bg-[#eef3f1] lg:ml-3 whitespace-nowrap cursor-pointer"
           >
             Find my sidequest
           </button>
         </div>
-      </div>
 
-      {/* Tiny inline photo attribution for active hero slide */}
-      <span className="pointer-events-none absolute right-4 top-20 z-10 hidden font-mono text-[10px] text-white/60 sm:block">
-        Photo: {activeSlide.credit}
-      </span>
+        {showMoreFilters && (
+          <div className="mt-3 grid grid-cols-1 gap-3 border-t border-white/20 pt-3 sm:grid-cols-2">
+            <FilterDropdown
+              label="Best time"
+              value={filters.bestTime}
+              options={TIME_OPTIONS}
+              icon={<Clock className="h-3.5 w-3.5" />}
+              open={openDropdown === 'time'}
+              onToggle={() => toggleDropdown('time')}
+              onClose={() => setOpenDropdown(null)}
+              onChange={(bestTime) => onFilterChange({ bestTime })}
+            />
+
+            <FilterDropdown
+              label="Transpo"
+              value={filters.transpo}
+              options={TRANSPO_OPTIONS}
+              icon={<Bike className="h-3.5 w-3.5" />}
+              open={openDropdown === 'transpo'}
+              onToggle={() => toggleDropdown('transpo')}
+              onClose={() => setOpenDropdown(null)}
+              onChange={(transpo) => onFilterChange({ transpo })}
+            />
+          </div>
+        )}
+      </div>
     </section>
   );
 }

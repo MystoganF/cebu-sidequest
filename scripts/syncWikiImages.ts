@@ -62,6 +62,33 @@ const PHOTO_EXT_RE = /\.(jpe?g|png|webp)(\?|$)/i;
 const SKIP_TITLE_RE =
   /map|logo|icon|coat[_\s]of[_\s]arms|flag|plaque|seal|diagram|chart|signature|stamp|locator/i;
 
+// Known off-topic Wikimedia files that should never be matched by sync:wiki
+const DENIED_COMMONS_FILES = new Set(
+  [
+    'Basak-Marigondon_Road_in_Lapu-Lapu_City_(2023-12-03).jpg',
+    'Carcar_New_City_Hall.jpg',
+    'Chixboy_Busay_June_2025_001.jpg',
+    'Felixbertos_2022_04_001.jpg',
+  ].map((name) => name.toLowerCase().replace(/_/g, ' '))
+);
+
+function isDeniedCommonsResult(titleOrUrl: string): boolean {
+  let decoded = titleOrUrl;
+  try {
+    decoded = decodeURIComponent(titleOrUrl);
+  } catch {
+    // Keep raw string if malformed URI
+  }
+  const normalized = decoded
+    .replace(/^File:/i, '')
+    .toLowerCase()
+    .replace(/_/g, ' ');
+  for (const denied of DENIED_COMMONS_FILES) {
+    if (normalized.includes(denied)) return true;
+  }
+  return false;
+}
+
 function getFirstPage(data: WikiApiResponse): WikiApiPage | undefined {
   const pages = data.query?.pages;
   if (!pages) return undefined;
@@ -178,9 +205,9 @@ async function searchCommonsPhoto(
     const pages = Object.values(data.query?.pages ?? {});
     for (const page of pages) {
       const title = page.title ?? '';
-      if (SKIP_TITLE_RE.test(title)) continue;
+      if (SKIP_TITLE_RE.test(title) || isDeniedCommonsResult(title)) continue;
       const entry = toEntryFromImageInfo(page, query);
-      if (entry) {
+      if (entry && !isDeniedCommonsResult(entry.url)) {
         return { entry, matchedTitle: title };
       }
     }
@@ -212,7 +239,11 @@ async function run(): Promise<void> {
         result = await searchCommonsPhoto(COMMONS_SEARCH_QUERIES[spot.id]!);
       }
 
-      if (result) {
+      if (
+        result &&
+        !isDeniedCommonsResult(result.matchedTitle) &&
+        !isDeniedCommonsResult(result.entry.url)
+      ) {
         output[spot.id] = result.entry;
         console.log(`OK   ${spot.id}  -> ${result.matchedTitle}`);
       } else {
