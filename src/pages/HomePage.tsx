@@ -38,6 +38,7 @@ import {
   fetchRouteEstimate,
   type RouteEstimate,
 } from '@/lib/routing/routeClient';
+import type { PlanRouteResult } from '@/lib/routing/planRoute';
 import {
   TIME_SLOT_LABELS,
   getCurrentTimeSlot,
@@ -189,6 +190,7 @@ export function HomePage() {
   }>({ open: false, spot: null, mode: 'spot' });
   const [mapActiveSpot, setMapActiveSpot] = useState<EnrichedLaagSpot | null>(null);
   const [selectedSpot, setSelectedSpot] = useState<EnrichedLaagSpot | null>(null);
+  const [activePlanRoute, setActivePlanRoute] = useState<PlanRouteResult | null>(null);
   const [cebuWeather, setCebuWeather] = useState<SpotWeather | null>(null);
 
   const [routeState, setRouteState] = useState<{
@@ -495,6 +497,15 @@ export function HomePage() {
     setCompareOpen(true);
   };
 
+  const handleShowPlanRoute = (route: PlanRouteResult) => {
+    setActivePlanRoute(route);
+    setMapActiveSpot(null);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setAiOpen(false);
+    }
+    scrollToSection('map-view');
+  };
+
   const suggestSpotUrl = buildSuggestSpotUrl();
 
   return (
@@ -536,6 +547,8 @@ export function HomePage() {
               activeSpot={mapActiveSpot}
               routeEstimate={routeEstimate}
               routeLoading={routeLoading}
+              planRoute={activePlanRoute}
+              onClearPlanRoute={() => setActivePlanRoute(null)}
               locating={locating}
               locationError={locationError}
               onSelectMapSpot={setMapActiveSpot}
@@ -1088,6 +1101,7 @@ export function HomePage() {
             weatherCondition={cebuWeather?.conditionLabel}
             originLabel={origin?.label}
             originCoords={origin?.point}
+            onShowPlanRoute={handleShowPlanRoute}
             onClose={() => setAiOpen(false)}
             onOpenSpot={handleOpenSpot}
             onToggleSave={handleToggleSave}

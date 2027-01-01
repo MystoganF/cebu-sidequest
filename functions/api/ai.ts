@@ -127,37 +127,17 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   const keys = parseApiKeys(env);
   const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
 
-  if (keys.length === 0) {
-    const result = await runSidequestAi({
-      body: parsedBody,
-      apiKey: undefined,
-      model,
-      spots: allSpots,
-    });
-    return jsonResponse(result.payload, result.status);
-  }
-
-  let lastResult = await runSidequestAi({
+  const result = await runSidequestAi({
     body: parsedBody,
-    apiKey: keys[0],
+    apiKeys: keys,
     model,
     spots: allSpots,
   });
 
-  // Rotate to the next key only on upstream quota/rate-limit (429) responses.
-  for (let i = 1; i < keys.length && lastResult.status === 429; i += 1) {
-    lastResult = await runSidequestAi({
-      body: parsedBody,
-      apiKey: keys[i],
-      model,
-      spots: allSpots,
-    });
-  }
-
-  const headers = lastResult.retryAfterSec
-    ? { 'Retry-After': String(lastResult.retryAfterSec) }
+  const headers = result.retryAfterSec
+    ? { 'Retry-After': String(result.retryAfterSec) }
     : undefined;
-  return jsonResponse(lastResult.payload, lastResult.status, headers);
+  return jsonResponse(result.payload, result.status, headers);
 }
 
 export function onRequest(): Response {

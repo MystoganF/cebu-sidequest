@@ -20,6 +20,10 @@ import {
   formatDurationMin,
   type RouteEstimate,
 } from '@/lib/routing/routeClient';
+import {
+  formatPlanDuration,
+  type PlanRouteResult,
+} from '@/lib/routing/planRoute';
 import { OriginPicker } from './OriginPicker';
 import type { CebuZone, EnrichedLaagSpot } from '@/types/spot';
 
@@ -55,6 +59,8 @@ const CEBU_BOUNDS: [[number, number], [number, number]] = [
 
 const ROUTE_SOURCE_ID = 'csq-route-source';
 const ROUTE_LAYER_ID = 'csq-route-layer';
+const PLAN_ROUTE_SOURCE_ID = 'csq-plan-route-source';
+const PLAN_ROUTE_LAYER_ID = 'csq-plan-route-layer';
 
 interface CebuMapSectionProps {
   spots: readonly EnrichedLaagSpot[];
@@ -63,6 +69,8 @@ interface CebuMapSectionProps {
   activeSpot: EnrichedLaagSpot | null;
   routeEstimate: RouteEstimate | null;
   routeLoading: boolean;
+  planRoute?: PlanRouteResult | null;
+  onClearPlanRoute?: () => void;
   locating: boolean;
   locationError: string | null;
   onSelectMapSpot: (spot: EnrichedLaagSpot | null) => void;
@@ -112,6 +120,8 @@ export function CebuMapSection({
   activeSpot,
   routeEstimate,
   routeLoading,
+  planRoute = null,
+  onClearPlanRoute,
   locating,
   locationError,
   onSelectMapSpot,
@@ -125,6 +135,7 @@ export function CebuMapSection({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const originMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const planMarkersRef = useRef<maplibregl.Marker[]>([]);
 
   const [styleKey, setStyleKey] = useState<MapStyleKey>('positron');
   const [mapReady, setMapReady] = useState(false);
@@ -184,6 +195,8 @@ export function CebuMapSection({
       markersRef.current = [];
       originMarkerRef.current?.remove();
       originMarkerRef.current = null;
+      for (const marker of planMarkersRef.current) marker.remove();
+      planMarkersRef.current = [];
       map.remove();
       mapRef.current = null;
       setMapReady(false);
@@ -304,6 +317,82 @@ export function CebuMapSection({
     });
   }, [routeEstimate, activeSpot, origin, mapReady, styleVersion]);
 
+  // Sync Migo multi-stop plan route polyline + numbered markers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    for (const marker of planMarkersRef.current) marker.remove();
+    planMarkersRef.current = [];
+
+    if (map.isStyleLoaded()) {
+      if (map.getLayer(PLAN_ROUTE_LAYER_ID)) map.removeLayer(PLAN_ROUTE_LAYER_ID);
+      if (map.getSource(PLAN_ROUTE_SOURCE_ID)) map.removeSource(PLAN_ROUTE_SOURCE_ID);
+    }
+
+    if (!planRoute || planRoute.waypoints.length === 0) return;
+
+    if (map.isStyleLoaded() && planRoute.geometry.length >= 2) {
+      map.addSource(PLAN_ROUTE_SOURCE_ID, {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: planRoute.geometry,
+          },
+        },
+      });
+
+      const isRoad = planRoute.provider === 'ors';
+      map.addLayer({
+        id: PLAN_ROUTE_LAYER_ID,
+        type: 'line',
+        source: PLAN_ROUTE_SOURCE_ID,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': isRoad ? '#0f766e' : '#c2410c',
+          'line-width': isRoad ? 5 : 3.5,
+          'line-opacity': 0.92,
+          ...(isRoad ? {} : { 'line-dasharray': [2, 2] }),
+        },
+      });
+    }
+
+    const bounds = new maplibregl.LngLatBounds();
+    for (const wp of planRoute.waypoints) {
+      const el = document.createElement('div');
+      const isOrigin = wp.order === 0;
+      el.setAttribute('aria-label', isOrigin ? `Start: ${wp.label}` : `Stop ${wp.order}: ${wp.label}`);
+      el.title = isOrigin ? `Start: ${wp.label}` : `${wp.order}. ${wp.label}`;
+      el.textContent = isOrigin ? 'S' : String(wp.order);
+      el.style.width = isOrigin ? '26px' : '28px';
+      el.style.height = isOrigin ? '26px' : '28px';
+      el.style.borderRadius = '9999px';
+      el.style.backgroundColor = isOrigin ? '#c2410c' : '#111c1a';
+      el.style.color = '#ffffff';
+      el.style.fontFamily = 'ui-monospace, monospace';
+      el.style.fontSize = '11px';
+      el.style.fontWeight = '700';
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.style.border = '2.5px solid #ffffff';
+      el.style.boxShadow = '0 3px 10px rgba(0, 0, 0, 0.35)';
+
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat([wp.point.lng, wp.point.lat])
+        .addTo(map);
+      planMarkersRef.current.push(marker);
+      bounds.extend([wp.point.lng, wp.point.lat]);
+    }
+
+    if (planRoute.waypoints.length >= 2) {
+      map.fitBounds(bounds, { padding: 64, maxZoom: 13.5, duration: 550 });
+    }
+  }, [planRoute, mapReady, styleVersion]);
+
   const handleFitMatches = () => {
     if (!mapRef.current) return;
     fitToSpots(mapRef.current, spots, origin);
@@ -389,6 +478,27 @@ export function CebuMapSection({
           </div>
         ) : (
           <div ref={containerRef} className="h-full w-full" />
+        )}
+
+        {/* Active Migo plan route banner */}
+        {planRoute && planRoute.waypoints.length >= 2 && (
+          <div className="absolute right-3 top-3 z-20 flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-white/95 px-3 py-1.5 font-mono text-[10px] text-[var(--ink-primary)] shadow-md backdrop-blur-sm">
+            <Route className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            <span>
+              ~{planRoute.totalDistanceKm.toFixed(1)} km · ~{formatPlanDuration(planRoute.totalDurationMin)} ·{' '}
+              {planRoute.provider === 'ors' ? 'OSM' : 'Est.'}
+            </span>
+            {onClearPlanRoute && (
+              <button
+                type="button"
+                onClick={onClearPlanRoute}
+                aria-label="Clear Migo plan route from map"
+                className="rounded-full p-0.5 text-[var(--ink-muted)] hover:bg-[var(--bg-frame)] hover:text-[var(--ink-primary)] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         )}
 
         {/* Legend pill */}
